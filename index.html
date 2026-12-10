@@ -2420,7 +2420,7 @@ body[data-maptheme="coc"] .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{
    (nearby place pins 24x24). SVG glyphs stay crisp at any zoom;
    the theme only re-skins the badge via body[data-maptheme], so a theme
    switch restyles every marker with no marker rebuild. Kinds: library
-   (book), park (tree), gym (dumbbell), mosque (dome+minaret), member
+   (book), park (tree), gym (dumbbell), cafe (cup), bookstore (books), member
    (person), me (person, viewer), mission (place-kind glyph + mission
    ring). Full matrix is in BUILD-REPORT.md. */
 .map-ic{ width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#fff; border:2px solid #334155; color:#0f172a; box-shadow:0 1px 5px rgba(0,0,0,.35); }
@@ -2432,7 +2432,8 @@ body[data-maptheme="coc"] .maplibregl-popup-anchor-bottom .maplibregl-popup-tip{
 .map-ic-library{ color:#1d4ed8; border-color:#1d4ed8; }
 .map-ic-park{ color:#15803d; border-color:#15803d; }
 .map-ic-gym{ color:#b91c1c; border-color:#b91c1c; }
-.map-ic-mosque{ color:#0f766e; border-color:#0f766e; }
+.map-ic-cafe{ color:#92400e; border-color:#92400e; }
+.map-ic-bookstore{ color:#6d28d9; border-color:#6d28d9; }
 .map-ic-member{ color:#0f172a; border-color:#475569; }
 .map-ic-me{ color:#7c3aed; border-color:#7c3aed; }
 /* GTA SA — dark square blips, white rim, amber glyphs (SA radar feel). */
@@ -2440,7 +2441,8 @@ body[data-maptheme="gta"] .map-ic{ background:#111827; border:2px solid #fff; bo
 body[data-maptheme="gta"] .map-ic-library{ background:#1e3a8a; }
 body[data-maptheme="gta"] .map-ic-park{ background:#14532d; }
 body[data-maptheme="gta"] .map-ic-gym{ background:#7f1d1d; }
-body[data-maptheme="gta"] .map-ic-mosque{ background:#134e4a; }
+body[data-maptheme="gta"] .map-ic-cafe{ background:#78350f; }
+body[data-maptheme="gta"] .map-ic-bookstore{ background:#4c1d95; }
 body[data-maptheme="gta"] .map-ic-member{ background:#334155; }
 body[data-maptheme="gta"] .map-ic-me{ background:#6d28d9; }
 body[data-maptheme="gta"] .map-ic-mission{ background:#f59e0b; color:#111827; box-shadow:0 0 0 3px rgba(255,255,255,.9), 0 0 12px 2px rgba(245,158,11,.9); }
@@ -2452,10 +2454,13 @@ body[data-maptheme="coc"] .map-ic{ background:#fefce8; border:3px solid #65a30d;
 body[data-maptheme="coc"] .map-ic-library{ border-color:#2563eb; color:#1e40af; }
 body[data-maptheme="coc"] .map-ic-park{ border-color:#16a34a; color:#166534; }
 body[data-maptheme="coc"] .map-ic-gym{ border-color:#dc2626; color:#991b1b; }
-body[data-maptheme="coc"] .map-ic-mosque{ border-color:#0d9488; color:#115e59; }
+body[data-maptheme="coc"] .map-ic-cafe{ border-color:#b45309; color:#92400e; }
+body[data-maptheme="coc"] .map-ic-bookstore{ border-color:#7c3aed; color:#5b21b6; }
 body[data-maptheme="coc"] .map-ic-me{ border-color:#9333ea; color:#6b21a8; }
 body[data-maptheme="coc"] .map-ic-mission{ background:#facc15; border-color:#65a30d; color:#713f12; box-shadow:0 0 0 3px rgba(250,204,21,.9), 0 2px 6px rgba(0,0,0,.3); }
 .map-label-mission{ font-weight:800; }
+/* v10.4.53 — mission route tag: the route chip sits under the theme tag. */
+.map-route-tag{ top:96px; right:10px; white-space:nowrap; max-width:calc(100% - 20px); overflow:hidden; text-overflow:ellipsis; font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--surface); color:var(--text); box-shadow:0 1px 5px rgba(0,0,0,.25); }
 /* ================= X4 GAME-TOOLS EXPANSION (v10.4.34, Builder B) =================
    ALL new game CSS lives in this ONE block. No existing rule is modified.
    Stages append rules before the __X4_CSS_END__ sentinel. */
@@ -9231,6 +9236,8 @@ function enterApp(){
   go(landingView());
   if(window._goSettingsAfterEnter){ window._goSettingsAfterEnter=false; try{ go("settings"); }catch(e){} }
   try{ goSyncNativeFired(); }catch(e){}
+  try{ goSyncNativeDropped(); }catch(e){}
+  try{ goNeshanCleanupOnce(); }catch(e){}
   if(!clockStarted){ clockStarted=true; startReminderClock(); }
   try{ goScheduleAllAlarms(); }catch(e){}
   try{ goScheduleLocalNotifs(); }catch(e){}
@@ -9626,20 +9633,22 @@ function goHasAlarmBridge(){ try{ if(!(typeof window!=='undefined'&&window.Ghost
    sounds/channels are untouched. No AI, no new animation. */
 function goCanScheduleExact(){ try{ if(!window.GhostOpsBridge||typeof GhostOpsBridge.canScheduleExactAlarms!=='function') return true; return !!GhostOpsBridge.canScheduleExactAlarms(); }catch(e){ return true; } }
 function goNotifGranted(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.isNotificationGranted==='function') return !!GhostOpsBridge.isNotificationGranted(); if(("Notification" in window)) return Notification.permission==="granted"; return true; }catch(e){ return true; } }
+function goAlarmChannelBlocked(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.isAlarmChannelBlocked==='function') return !!GhostOpsBridge.isAlarmChannelBlocked(); return false; }catch(e){ return false; } }
+function goAlarmOpenChannelSettings(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.openAlarmChannelSettings==='function'){ GhostOpsBridge.openAlarmChannelSettings(); return true; } return goAlarmOpenNotifSettings(); }catch(e){ return false; } }
 function goBatteryExempt(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.isIgnoringBatteryOptimizations==='function') return !!GhostOpsBridge.isIgnoringBatteryOptimizations(); return null; }catch(e){ return null; } }
 window.__go449LastSched='';
 window.__go449Asked=false;
 function goAlarmQueuePending(kind,id){ try{ if(!goHasAlarmBridge()) return; var q={r:[],local:false,at:Date.now()}; try{ var raw=localStorage.getItem("go449-pending"); if(raw) q=JSON.parse(raw)||q; }catch(e){} if(!q.r) q.r=[]; if(kind==="reminder"&&id){ if(q.r.indexOf(String(id))<0) q.r.push(String(id)); } else if(kind==="local"){ q.local=true; } q.at=Date.now(); try{ localStorage.setItem("go449-pending",JSON.stringify(q)); }catch(e){} }catch(e){} }
 function goAlarmPendingCount(){ try{ var raw=localStorage.getItem("go449-pending"); if(!raw) return 0; var q=JSON.parse(raw)||{}; return (q.r?q.r.length:0)+(q.local?1:0); }catch(e){ return 0; } }
 function goAlarmClearPending(){ try{ localStorage.removeItem("go449-pending"); }catch(e){} }
-function goAlarmFlushPending(announce){ try{ if(!goHasAlarmBridge()||!goCanScheduleExact()) return 0; var n=goAlarmPendingCount(); if(!n) return 0; goAlarmClearPending(); try{ goScheduleAllAlarms(); }catch(e){} try{ goScheduleLocalNotifs(); }catch(e){} try{ goPomoNativeSync(); }catch(e){} try{ goScheduleEventAlarms(); }catch(e){} if(announce){ try{ toast(TR('k6286','آلارم دقیق فعال شد؛ یادآوری‌های در انتظار به آلارم گوشی سپرده شدند')+"."); }catch(e){} } return n; }catch(e){ return 0; } }
+function goAlarmFlushPending(announce){ try{ if(!goHasAlarmBridge()||!goCanScheduleExact()||!goNotifGranted()||goAlarmChannelBlocked()) return 0; var n=goAlarmPendingCount(); if(!n) return 0; var snap=null; try{ snap=localStorage.getItem("go449-pending"); }catch(e){} goAlarmClearPending(); var threw=false; try{ goScheduleAllAlarms(); }catch(e){ threw=true; } try{ goScheduleLocalNotifs(); }catch(e){ threw=true; } try{ goPomoNativeSync(); }catch(e){ threw=true; } try{ goScheduleEventAlarms(); }catch(e){ threw=true; } if(threw&&snap){ try{ var cur=null; try{ cur=JSON.parse(localStorage.getItem("go449-pending")||"null"); }catch(e){} var old=JSON.parse(snap||"null")||{}; var merged={r:[],local:false,at:Date.now()}; (old.r||[]).forEach(function(x){ if(merged.r.indexOf(String(x))<0) merged.r.push(String(x)); }); if(cur&&cur.r) cur.r.forEach(function(x){ if(merged.r.indexOf(String(x))<0) merged.r.push(String(x)); }); merged.local=!!(old.local||(cur&&cur.local)); if(merged.r.length||merged.local) localStorage.setItem("go449-pending",JSON.stringify(merged)); }catch(e){} } if(announce&&goAlarmPendingCount()===0){ try{ toast(TR('k6286','آلارم دقیق فعال شد؛ یادآوری‌های در انتظار به آلارم گوشی سپرده شدند')+"."); }catch(e){} } return n; }catch(e){ return 0; } }
 function goAlarmRefreshCard(){ try{ var el=$("go449PermCard"); if(el) el.outerHTML=goAlarmPermCardHTML(); }catch(e){} }
 /* Native callbacks (v10.4.40 pushed __goExactAlarmResult but the page never
    defined it — the return-from-Settings loop was dead; v10.4.49 defines it
    and the battery/notification equivalents). */
 window.__goExactAlarmResult=function(granted){ try{ if(granted){ goAlarmFlushPending(true); } else { try{ toast(TR('k6284','یادآوری ثبت شد، ولی آلارم دقیق خاموش است؛ تا وقتی برنامه باز است خبر می‌دهد. از بالای همین صفحه فعالش کنید')+"."); }catch(e){} } goAlarmRefreshCard(); }catch(e){} };
 window.__goBatteryResult=function(granted){ try{ if(granted){ try{ toast(TR('k6288','معافیت باتری فعال شد')+"."); }catch(e){} } else { try{ toast(TR('k6289','معافیت باتری داده نشد؛ آلارم‌ها به بهترین تلاش کار می‌کنند و ممکن است در خواب عمیق گوشی دیر برسند')+"."); }catch(e){} } goAlarmRefreshCard(); }catch(e){} };
-window.__goNotifResult=function(granted){ try{ if(granted){ S.permNotif=true; try{ save(); }catch(e){} } else { try{ toast(TR('k6287','اعلان‌های گوشی خاموش است؛ آلارم بیرون از برنامه دیده نمی‌شود تا وقتی اعلان‌ها را فعال کنید')+"."); }catch(e){} } goAlarmRefreshCard(); }catch(e){} };
+window.__goNotifResult=function(granted){ try{ if(granted){ S.permNotif=true; try{ save(); }catch(e){} var _fl=0; try{ _fl=goAlarmFlushPending(false); }catch(e){} if(_fl>0){ try{ toast(TR('k6299','اعلان‌ها فعال شد؛ یادآوری‌های در انتظار به آلارم گوشی سپرده شدند')+"."); }catch(e){} } } else { try{ toast(TR('k6287','اعلان‌های گوشی خاموش است؛ آلارم بیرون از برنامه دیده نمی‌شود تا وقتی اعلان‌ها را فعال کنید')+"."); }catch(e){} } goAlarmRefreshCard(); }catch(e){} };
 function goAlarmRequestExact(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.requestExactAlarmPermission==="function"){ GhostOpsBridge.requestExactAlarmPermission(); return true; } return false; }catch(e){ return false; } }
 function goAlarmRequestNotif(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.requestNotificationPermission==="function"){ GhostOpsBridge.requestNotificationPermission(); return true; } if(("Notification" in window)){ Notification.requestPermission(); return true; } return false; }catch(e){ return false; } }
 function goAlarmRequestBattery(){ try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.requestBatteryOptimisationExemption==="function"){ GhostOpsBridge.requestBatteryOptimisationExemption(); return true; } return false; }catch(e){ return false; } }
@@ -9650,13 +9659,13 @@ function goAlarmOpenNotifSettings(){ try{ if(window.GhostOpsBridge&&typeof Ghost
    opens Settings by itself — every Settings jump is a tap. Boot/resume
    re-registration (goScheduleLocalNotifs / goScheduleAllAlarms) NEVER calls
    this, so the app never modals on boot. */
-function goAlarmEnsureAtSchedule(kind){ try{ if(window.__go449Asked) return false; if(!window.GhostOpsBridge) return false; if(goCanScheduleExact()&&goNotifGranted()) return false; window.__go449Asked=true; var ex=!goCanScheduleExact(), nf=!goNotifGranted(), bt=goBatteryExempt(); openModal('<h3 style="margin-bottom:10px">'+TR('k6281','آلارم بیرون از برنامه')+'</h3>' +(ex?'<p class="small" style="margin:0 0 8px">'+TR('k6274','برای اینکه یادآوری و تایمر حتی وقتی برنامه بسته است زنگ بخورند، اجازه «آلارم دقیق» لازم است. بدون آن، یادآوری فقط وقتی برنامه باز است خبر می‌دهد.')+'</p>':'') +(nf?'<p class="small" style="margin:0 0 8px">'+TR('k6276','اعلان‌های گوشی خاموش است؛ حتی اگر آلارم دقیق فعال باشد، زنگ و اعلان بیرون از برنامه دیده نمی‌شود.')+'</p>':'') +(bt===false?'<p class="small" style="margin:0 0 8px">'+TR('k6278','بهینه‌سازی باتری برای این برنامه فعال است؛ در حالت خواب عمیق گوشی، آلارم ممکن است دیر برسد. معافیت را فعال کنید.')+'</p>':'') +'<p class="small" style="margin:0 0 12px">'+TR('k6282','یادآوری ثبت شد و همین که اجازه را بدهید، خودش به آلارم گوشی سپرده می‌شود؛ چیزی از دست نمی‌رود.')+'</p>' +'<div class="rowflex" style="flex-wrap:wrap">'+(ex?'<button class="btn" onclick="goAlarmRequestExact();closeModal()">'+TR('k6227','فعال‌سازی آلارم دقیق')+'</button>':'') +(nf?'<button class="btn" onclick="goAlarmRequestNotif();closeModal()">'+TR('k6277','فعال‌سازی اعلان‌ها')+'</button>':'') +(bt===false?'<button class="btn ghost" onclick="goAlarmRequestBattery();closeModal()">'+TR('k6279','معافیت از بهینه‌سازی باتری')+'</button>':'') +'<button class="btn ghost" onclick="closeModal()">'+TR('k6283','بعداً')+'</button></div>'); return true; }catch(e){ return false; } }
+function goAlarmEnsureAtSchedule(kind){ try{ if(window.__go449Asked) return false; if(!window.GhostOpsBridge) return false; if(goCanScheduleExact()&&goNotifGranted()&&!goAlarmChannelBlocked()) return false; window.__go449Asked=true; var ex=!goCanScheduleExact(), nf=!goNotifGranted(), bt=goBatteryExempt(), ch=goAlarmChannelBlocked(); openModal('<h3 style="margin-bottom:10px">'+TR('k6281','آلارم بیرون از برنامه')+'</h3>' +(ex?'<p class="small" style="margin:0 0 8px">'+TR('k6274','برای اینکه یادآوری و تایمر حتی وقتی برنامه بسته است زنگ بخورند، اجازه «آلارم دقیق» لازم است. بدون آن، یادآوری فقط وقتی برنامه باز است خبر می‌دهد.')+'</p>':'') +(nf?'<p class="small" style="margin:0 0 8px">'+TR('k6276','اعلان‌های گوشی خاموش است؛ حتی اگر آلارم دقیق فعال باشد، زنگ و اعلان بیرون از برنامه دیده نمی‌شود.')+'</p>':'') +(ch?'<p class="small" style="margin:0 0 8px">'+TR('k6297','کانال اعلان آلارم در تنظیمات گوشی خاموش یا بی‌صدا شده است؛ تا وقتی درستش نکنید هیچ آلارمی دیده نمی‌شود.')+'</p>':'') +(bt===false?'<p class="small" style="margin:0 0 8px">'+TR('k6278','بهینه‌سازی باتری برای این برنامه فعال است؛ در حالت خواب عمیق گوشی، آلارم ممکن است دیر برسد. معافیت را فعال کنید.')+'</p>':'') +'<p class="small" style="margin:0 0 12px">'+TR('k6282','یادآوری ثبت شد و همین که اجازه را بدهید، خودش به آلارم گوشی سپرده می‌شود؛ چیزی از دست نمی‌رود.')+'</p>' +'<div class="rowflex" style="flex-wrap:wrap">'+(ex?'<button class="btn" onclick="goAlarmRequestExact();closeModal()">'+TR('k6227','فعال‌سازی آلارم دقیق')+'</button>':'') +(nf?'<button class="btn" onclick="goAlarmRequestNotif();closeModal()">'+TR('k6277','فعال‌سازی اعلان‌ها')+'</button>':'') +(ch?'<button class="btn" onclick="goAlarmOpenChannelSettings();closeModal()">'+TR('k6298','باز کردن تنظیمات کانال آلارم')+'</button>':'') +(bt===false?'<button class="btn ghost" onclick="goAlarmRequestBattery();closeModal()">'+TR('k6279','معافیت از بهینه‌سازی باتری')+'</button>':'') +'<button class="btn ghost" onclick="closeModal()">'+TR('k6283','بعداً')+'</button></div>'); return true; }catch(e){ return false; } }
 /* Prominent in-app permission state (v10.4.49): a card at the TOP of the
    Reminders view (not small print at the bottom) showing the three gates
    — exact alarm, notifications, battery exemption — with a working
    button for each missing one. When everything is granted it shows one
    short green confirmation line instead, so the state stays visible. */
-function goAlarmPermCardHTML(){ try{ if(!window.GhostOpsBridge) return ''; var ex=goCanScheduleExact(), nf=goNotifGranted(), bt=goBatteryExempt(); var pend=goAlarmPendingCount(); if(ex&&nf&&(bt!==false)){ return '<div class="card" id="go449PermCard" style="margin-bottom:12px;border:1px solid var(--acc)"><div class="small">✓ '+TR('k6280','آلارم دقیق فعال است؛ یادآوری‌ها حتی با بسته‌بودن برنامه زنگ می‌خورند.')+(pend?' '+TR('k6294','یادآوری در انتظار ثبت است')+' ('+fa(pend)+')':'')+'</div></div>'; } var h='<div class="card" id="go449PermCard" style="margin-bottom:12px;border:2px solid var(--acc)"><h3 style="margin-bottom:8px">⏰ '+TR('k6273','آلارم بیرون از برنامه')+'</h3>'; if(!ex) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6274','برای اینکه یادآوری و تایمر حتی وقتی برنامه بسته است زنگ بخورند، اجازه «آلارم دقیق» لازم است. بدون آن، یادآوری فقط وقتی برنامه باز است خبر می‌دهد.')+'</div>'; if(!nf) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6276','اعلان‌های گوشی خاموش است؛ حتی اگر آلارم دقیق فعال باشد، زنگ و اعلان بیرون از برنامه دیده نمی‌شود.')+'</div>'; if(bt===false) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6278','بهینه‌سازی باتری برای این برنامه فعال است؛ در حالت خواب عمیق گوشی، آلارم ممکن است دیر برسد. معافیت را فعال کنید.')+'</div>'; if(pend) h+='<div class="small" style="margin-bottom:6px">⏳ '+TR('k6295','یادآوری در انتظار اجازه آلارم دقیق است؛ همین که فعال شود، خودکار به آلارم گوشی سپرده می‌شود.')+' ('+fa(pend)+')</div>'; h+='<div class="rowflex" style="flex-wrap:wrap;margin-top:8px">'; if(!ex) h+='<button class="btn sm" onclick="goAlarmRequestExact()">'+TR('k6227','فعال‌سازی آلارم دقیق')+'</button>'; if(!nf) h+='<button class="btn sm" onclick="goAlarmRequestNotif()">'+TR('k6277','فعال‌سازی اعلان‌ها')+'</button>'; if(!nf) h+='<button class="btn ghost sm" onclick="goAlarmOpenNotifSettings()">'+TR('k6290','باز کردن تنظیمات اعلان‌ها')+'</button>'; if(bt===false) h+='<button class="btn ghost sm" onclick="goAlarmRequestBattery()">'+TR('k6279','معافیت از بهینه‌سازی باتری')+'</button>'; h+='</div></div>'; return h; }catch(e){ return ''; } }
+function goAlarmPermCardHTML(){ try{ if(!window.GhostOpsBridge) return ''; var ex=goCanScheduleExact(), nf=goNotifGranted(), bt=goBatteryExempt(), ch=goAlarmChannelBlocked(); var pend=goAlarmPendingCount(); if(ex&&nf&&(bt!==false)&&!ch){ return '<div class="card" id="go449PermCard" style="margin-bottom:12px;border:1px solid var(--acc)"><div class="small">✓ '+TR('k6280','آلارم دقیق فعال است؛ یادآوری‌ها حتی با بسته‌بودن برنامه زنگ می‌خورند.')+(pend?' '+TR('k6294','یادآوری در انتظار ثبت است')+' ('+fa(pend)+')':'')+'</div></div>'; } var h='<div class="card" id="go449PermCard" style="margin-bottom:12px;border:2px solid var(--acc)"><h3 style="margin-bottom:8px">⏰ '+TR('k6273','آلارم بیرون از برنامه')+'</h3>'; if(!ex) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6274','برای اینکه یادآوری و تایمر حتی وقتی برنامه بسته است زنگ بخورند، اجازه «آلارم دقیق» لازم است. بدون آن، یادآوری فقط وقتی برنامه باز است خبر می‌دهد.')+'</div>'; if(!nf) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6276','اعلان‌های گوشی خاموش است؛ حتی اگر آلارم دقیق فعال باشد، زنگ و اعلان بیرون از برنامه دیده نمی‌شود.')+'</div>'; if(ch) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6297','کانال اعلان آلارم در تنظیمات گوشی خاموش یا بی‌صدا شده است؛ تا وقتی درستش نکنید هیچ آلارمی دیده نمی‌شود.')+'</div>'; if(bt===false) h+='<div class="small" style="margin-bottom:6px">✗ '+TR('k6278','بهینه‌سازی باتری برای این برنامه فعال است؛ در حالت خواب عمیق گوشی، آلارم ممکن است دیر برسد. معافیت را فعال کنید.')+'</div>'; if(pend) h+='<div class="small" style="margin-bottom:6px">⏳ '+TR('k6295','یادآوری در انتظار اجازه آلارم دقیق است؛ همین که فعال شود، خودکار به آلارم گوشی سپرده می‌شود.')+' ('+fa(pend)+')</div>'; h+='<div class="rowflex" style="flex-wrap:wrap;margin-top:8px">'; if(!ex) h+='<button class="btn sm" onclick="goAlarmRequestExact()">'+TR('k6227','فعال‌سازی آلارم دقیق')+'</button>'; if(!nf) h+='<button class="btn sm" onclick="goAlarmRequestNotif()">'+TR('k6277','فعال‌سازی اعلان‌ها')+'</button>'; if(!nf) h+='<button class="btn ghost sm" onclick="goAlarmOpenNotifSettings()">'+TR('k6290','باز کردن تنظیمات اعلان‌ها')+'</button>'; if(ch) h+='<button class="btn sm" onclick="goAlarmOpenChannelSettings()">'+TR('k6298','باز کردن تنظیمات کانال آلارم')+'</button>'; if(bt===false) h+='<button class="btn ghost sm" onclick="goAlarmRequestBattery()">'+TR('k6279','معافیت از بهینه‌سازی باتری')+'</button>'; h+='</div></div>'; return h; }catch(e){ return ''; } }
 function goReminderEpoch(rm){
   try{
     var t=String(rm.time||'08:00').split(':'); var h=+t[0]||0, m=+t[1]||0;
@@ -9674,6 +9683,7 @@ function goScheduleAlarm(rm){
     if(!goHasAlarmBridge()){ window.__go449LastSched='no-bridge'; return false; }
     var ep=goReminderEpoch(rm); if(!ep){ window.__go449LastSched='no-epoch'; return false; }
     if(!goCanScheduleExact()){ window.__go449LastSched='exact-denied'; goAlarmQueuePending('reminder',rm.id); return false; }
+    if(!goNotifGranted()||goAlarmChannelBlocked()){ window.__go449LastSched='notif-denied'; goAlarmQueuePending('reminder',rm.id); return false; }
     var ok=false; try{ ok=!!GhostOpsBridge.scheduleAlarm(String(rm.id), ep, String(rm.title||''), String(rm.sound||S.alarmSound||'chime'), String(rm.repeat||'')); }catch(e){ ok=false; }
     if(!ok){ window.__go449LastSched='refused'; goAlarmQueuePending('reminder',rm.id); return false; }
     window.__go449LastSched='ok'; return true;
@@ -9702,6 +9712,10 @@ function goApplyNativeFire(id){
     return true;
   }catch(e){ return false; }
 }
+/* v10.4.53 (A7 — Neshan removed entirely): clear the inert
+   go-neshan-key / go-neshan-style values once, so a phone that had a key
+   behaves exactly like one that never did. Runs once (go-neshan-cleaned). */
+function goNeshanCleanupOnce(){ try{ if(localStorage.getItem("go-neshan-cleaned")==="1") return; try{ localStorage.removeItem("go-neshan-key"); }catch(e){} try{ localStorage.removeItem("go-neshan-style"); }catch(e){} try{ localStorage.setItem("go-neshan-cleaned","1"); }catch(e){} }catch(e){} }
 function goSyncNativeFired(){
   try{
     if(!goHasAlarmBridge()||typeof GhostOpsBridge.takeFiredAlarmIds!=='function') return 0;
@@ -9711,6 +9725,28 @@ function goSyncNativeFired(){
     var n=0; ids.forEach(function(id){ if(goApplyNativeFire441(id)) return; if(goApplyNativeFire(id)) n++; });
     if(n>0){ save(); try{ if(typeof SB!=='undefined') SB.pushAlarms(); }catch(e){} }
     return n;
+  }catch(e){ return 0; }
+}
+/* v10.4.53 (F1): drain alarms whose notification could not be posted
+   (native takeDroppedAlarmIds — POST_NOTIFICATIONS denied or the alarm
+   channel blocked at fire time). Unlike fired ids, a dropped reminder is
+   NEVER marked done: it stays unfired so the in-app overdue path rings it
+   on next open, and the user is told plainly it was missed. */
+function goSyncNativeDropped(){
+  try{
+    if(!goHasAlarmBridge()||typeof GhostOpsBridge.takeDroppedAlarmIds!=='function') return 0;
+    var raw=GhostOpsBridge.takeDroppedAlarmIds();
+    var ids=[]; try{ ids=JSON.parse(raw||'[]'); }catch(e){ ids=[]; }
+    if(!ids||!ids.length) return 0;
+    var missed=[];
+    ids.forEach(function(id){
+      try{
+        var due=(S.reminders||[]).filter(function(r){ return String(r.id)===String(id); })[0]||null;
+        if(due&&!due.fired){ missed.push(due.title||''); try{ goScheduleAlarm(due); }catch(e){} }
+      }catch(e){}
+    });
+    if(missed.length){ try{ toast(TR('k6300','یادآوری سر ساعت نرسید چون اعلان‌ها خاموش بود؛ به‌جای اینکه انجام‌شده حساب شود، اینجا به‌عنوان عقب‌افتاده نشان داده می‌شود')+" ("+fa(missed.length)+")."); }catch(e){} }
+    return ids.length;
   }catch(e){ return 0; }
 }
 /* v10.4.41 (NOTIF — notifications outside the app, Parsa 2026-11-20):
@@ -9732,6 +9768,7 @@ function goScheduleNative(id,epoch,title,sound,repeat){
     if(!id||!epoch||epoch<=Date.now()) return false;
     if(!goHasAlarmBridge()) return false;
     if(!goCanScheduleExact()){ goAlarmQueuePending('local',id); return false; }
+    if(!goNotifGranted()||goAlarmChannelBlocked()){ goAlarmQueuePending('local',id); return false; }
     var ok=false; try{ ok=!!GhostOpsBridge.scheduleAlarm(String(id), epoch, String(title||''), String(sound||'chime'), String(repeat||'')); }catch(e){ ok=false; }
     if(!ok){ goAlarmQueuePending('local',id); return false; }
     return true;
@@ -9924,8 +9961,10 @@ function goApplyNativeFire441(id){
 function goAlarmSavedToast(){
   if(!goHasAlarmBridge()) return TR('k6226','یادآوری ثبت شد؛ تا وقتی برنامه باز است سر ساعت با نوار آلارم خبرتان می‌کنیم');
   if(window.__go449LastSched==='exact-denied') return TR('k6284','یادآوری ثبت شد، ولی آلارم دقیق خاموش است؛ تا وقتی برنامه باز است خبر می‌دهد. از بالای همین صفحه فعالش کنید');
+  if(window.__go449LastSched==='notif-denied') return TR('k6296','اعلان‌های گوشی خاموش است؛ این یادآوری بیرون از برنامه زنگ نمی‌خورد تا وقتی اعلان‌ها را فعال کنید');
   if(window.__go449LastSched==='refused') return TR('k6285','آلارم گوشی قبول نکرد؛ از بالای همین صفحه «فعال‌سازی آلارم دقیق» را بزنید');
   if(!goCanScheduleExact()) return TR('k6226','یادآوری ثبت شد؛ تا وقتی برنامه باز است سر ساعت با نوار آلارم خبرتان می‌کنیم');
+  if(!goNotifGranted()||goAlarmChannelBlocked()) return TR('k6296','اعلان‌های گوشی خاموش است؛ این یادآوری بیرون از برنامه زنگ نمی‌خورد تا وقتی اعلان‌ها را فعال کنید');
   return TR('k0624','یادآوری ثبت شد؛ سر ساعت با ساعت گوشی خبرتان می‌کنیم');
 }
 function goAlarmFooterExtra(){
@@ -9973,6 +10012,7 @@ function snoozeAlarmFor(id){
     S.reminders.push(nr);
     save();
     try{ goScheduleAlarm(nr); }catch(e){}
+    try{ if(window.GhostOpsBridge&&typeof GhostOpsBridge.dismissNotification==="function") GhostOpsBridge.dismissNotification(id); }catch(e){}
     try{ if(curAlarm!=null&&String(curAlarm)===String(id)) dismissAlarm(); }catch(e){}
     try{ if(typeof SB!=='undefined') SB.pushAlarms(); }catch(e){}
     try{ toast(TR('k0627','۱۰ دقیقه دیگر دوباره یادآوری می‌شود') + '.'); }catch(e){}
@@ -11860,6 +11900,7 @@ function addReminder(){
   try{ goPushAlarmPending(); }catch(e){}
   try{ goScheduleAlarm(S.reminders[S.reminders.length-1]); }catch(e){}
   go("reminders"); toast(goAlarmSavedToast() + ".");
+  try{ if(!goCanScheduleExact()||!goNotifGranted()||goAlarmChannelBlocked()) window.__go449Asked=false; }catch(e){}
   try{ goAlarmEnsureAtSchedule('reminder'); }catch(e){}
 }
 function delReminder(id){ var rm=(S.reminders||[]).filter(function(r){return r.id===id;})[0]; if(rm&&rm.title&&!confirm(TR('k0303','حذف')+' '+QO()+rm.title+QC()+QM())) return; S.reminders=S.reminders.filter(function(r){return r.id!==id;}); try{ recordTombstone("reminders",id); }catch(e){} /* v10.4.18 NEW BUG: delReminder never called save() — the deletion
@@ -12135,7 +12176,7 @@ function startReminderClock(){
   setInterval(reminderClockTick,4000);
   if(!_reminderVisBound&&typeof document!=="undefined"&&document.addEventListener){
     _reminderVisBound=true;
-    document.addEventListener("visibilitychange",function(){ try{ if(!document.hidden){ goSyncNativeFired(); goScheduleAllAlarms(); goScheduleLocalNotifs(); goAlarmFlushPending(false); reminderClockTick(); } }catch(e){} });
+    document.addEventListener("visibilitychange",function(){ try{ if(!document.hidden){ goSyncNativeFired(); goSyncNativeDropped(); goScheduleAllAlarms(); goScheduleLocalNotifs(); goAlarmFlushPending(false); reminderClockTick(); } }catch(e){} });
   }
 }
 function dismissAlarm(){ var _ca=curAlarm; $("alarmbar").classList.remove("show"); curAlarm=null; try{ SFX.alarmStop(); }catch(e){} try{ if(_ca!=null) goCancelAlarm(_ca); }catch(e){} try{ goPushAlarmPending(); }catch(e){} /* v10.4.33 (W6b D-B10): ring the next queued alarm, if any (snoozeAlarm delegates here, so it drains too). */ try{ while(pendingAlarms.length){ var _nid=pendingAlarms.shift(); if(ringReminder(_nid)) break; } }catch(e){} }
@@ -13246,6 +13287,7 @@ function darkThemeMsg(){ if(S.theme==="haker") return TR('k1200','تم هکری 
 /* ================= تنظیمات ================= */
 function renderSettings(v){
   var h=vhead(TR('k0118','تنظیمات'),TR('k1201','حساب، اعلان و داده‌های دفتر') + " — " + TR('k1202','همه روی همین دستگاه') + ".");
+   h+=goAlarmPermCardHTML();
   h+='<div class="grid g2">'+'<div class="card"><h3 style="margin-bottom:10px"><span class="vh-ic">'+icSvg("globe")+'</span>' + TR('k9002','زبان برنامه') + '</h3><div class="field"><label>' + TR('k9001','زبان') + '</label><select class="inp" id="setLangSel" onchange="setLang(this.value)"><option value="fa"'+(LANG==='fa'?' selected':'')+'>فارسی</option><option value="en"'+(LANG==='en'?' selected':'')+'>English</option></select></div></div>'+'<div class="card"><h3 style="margin-bottom:10px"><span class="vh-ic">'+icSvg("profile")+'</span>' + TR('k1207','پروفایل من') + '</h3><div class="listrow"><div class="avatar">'+avatarHTML(typeof S.user.avatar==="number"?S.user.avatar:0,42)+'</div><div class="grow"><b>'+esc(S.user.name)+'</b><div class="small">'+esc(S.user.role)+'</div></div></div><p class="small">' + TR('k1204','این دفتر متعلق به') + ' '+esc(S.user.name)+' ' + TR('k1203','است. رمز دفتر و پاسخ سؤال امنیتی فقط روی همین دستگاه نگه داشته می‌شود') + '.</p><button class="btn ghost sm" onclick="openProfileEdit()">' + TR('k1206','ویرایش نام و نقش') + '</button> <button class="btn ghost sm" onclick="openChangePass()">' + TR('k1205','تغییر رمز دفتر') + '</button></div>'
   +'<div class="card"><h3 style="margin-bottom:10px"><span class="vh-ic">'+icSvg("reminders")+'</span>' + TR('k1208','اعلان و یادآوری') + '</h3><div class="field"><label>' + TR('k1213','ساعت سکوت از') + '</label><div class="rowflex"><input class="inp grow" type="time" value="'+esc(S.settings.quietFrom)+'" onchange="S.settings.quietFrom=this.value;save();SB.pushUserSettings()"><span>' + TR('k1209','تا') + '</span><input class="inp grow" type="time" value="'+esc(S.settings.quietTo)+'" onchange="S.settings.quietTo=this.value;save();SB.pushUserSettings()"></div></div><div class="field"><label>' + TR('k1214','صدای یادآوری') + '</label><select class="inp" onchange="S.settings.sound=this.value;save();SB.pushUserSettings()">'+soundLabels().map(function(o){ return '<option value="'+o[0]+'"'+(S.settings.sound===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join("")+'</select></div><button class="btn ghost sm" onclick="save();toast(\'' + TR('k1210','تنظیمات اعلان ذخیره شد') + '.\')">' + TR('k1211','ذخیره تنظیمات') + '</button></div>'
   +'<div class="card"><h3 style="margin-bottom:10px"><span class="vh-ic">'+icSvg("backup")+'</span>' + TR('k1219','پشتیبان‌گیری از دفتر') + '</h3><p class="small">' + TR('k1216','از همه‌چیز دفتر') + ' — ' + TR('k1220','کارها، بلوک‌ها، عادت‌ها و سابقه‌شان، هدف‌ها، یادداشت‌ها، ژورنال، ارزیابی هفته و تصمیم‌ها، چت‌ها، گروه‌ها و رأی‌گیری، مناسبت‌ها، افراد و فرم‌های پشتیبان') + ' — ' + TR('k1221','یک فایل پشتیبان بگیرید و هر وقت خواستید برگردانید. (رمز دفتر، رمز مالک، پین قفل و پین‌های مشاور داخل فایل پشتیبان نمی‌رود.)') + '</p><div class="rowflex"><button class="btn" onclick="exportData()">' + TR('k1218','دانلود فایل پشتیبان') + '</button><label class="btn ghost" style="margin:0">' + TR('k1217','برگرداندن پشتیبان') + '<input type="file" accept=".json" style="display:none" onchange="importData(this)"></label></div></div>'
@@ -14041,7 +14083,7 @@ Object.assign(I18N_EN,{"k4815":"Study tasks","k4816":"Personal tasks","k4817":"S
 Object.assign(I18N_EN,{"k9131":"App sounds are muted — unmute to hear the soundscape","k9133":"Sound events","k9134":"Effect events","k9135":"Delivery decisions","k9137":"No events recorded yet"});
 /* v10.4.35 (Y5): EN strings for the clock-skew banner (k3259–k3260). */
 Object.assign(I18N_EN,{"k3259":"Owner signature not verified, and the device clock differs from the server clock.","k3260":"This device's clock differs from the server clock by {n} minutes; fix the device clock. Password-based reset still works."});
-var APP_VERSION="10.4.51";
+var APP_VERSION="10.4.53";
 /* Owner-assigned usernames: Latin letters/digits/underscore only, start
    with a letter, 3–30 chars. (Self-chosen profile usernames keep the
    older isLatinUsername rule; this stricter one is for owner assignment.) */
@@ -14368,9 +14410,13 @@ function groupMapAddMarker(entry, mk){
    mission place. GM_FOCUS is consumed by the first map init, so later
    re-inits (group change, 20 s poll) never yank the view. */
 var GM_FOCUS=null;
+var GM_ROUTE={to:null,from:null,mode:null};
 function groupMapFocusOn(lat,lng,name){
   if(!isFinite(+lat)||!isFinite(+lng)) return;
   GM_FOCUS={lat:+lat,lng:+lng,name:String(name||"")};
+  /* v10.4.52 (issue 3) — a focus is also a route request: the map draws
+     a line from the user's live position to this target. */
+  GM_ROUTE.to={lat:+lat,lng:+lng,name:String(name||"")}; GM_ROUTE.from=null; GM_ROUTE.mode=null; GM_ROUTE._fixTried=false;
   go("groupmap");
 }
 function groupMapFocusFromEl(el){
@@ -14390,16 +14436,142 @@ function GM_applyFocus(entry){
     }catch(e){}
   }
   GM_FOCUS=null;
+  /* v10.4.52 (issue 3) — draw the route to the focused place. */
+  try{ GM_drawRoute(entry); }catch(e){}
   return true;
+}
+/* ---- v10.4.52 (issue 3) — mission route: Balad road route, else a
+   straight line, always labelled honestly ----
+   Balad's no-key driving endpoint (the same web-API family as the v6
+   search; proven live 2026-11-25: anchor -> Ashrafi library, 813 m road
+   vs 372 m straight, 130 s):
+   GET https://direction.raah.ir/navigation-v7/directions/v5/mapbox/driving-traffic/{lng},{lat};{lng},{lat}
+   It answers a Mapbox polyline string at PRECISION 6 (not the Mapbox
+   default 5 — verified by decoding the live answer: 17 points, first
+   (48.716804,35.205408), last (48.720693,35.205975)). When the endpoint
+   fails or finds no road, the map draws a STRAIGHT line and says so on
+   the map — never a fake road route. Origin is the user's live fix
+   (FM.fix / the missions watch position), never invented. A style change
+   drops custom layers, so the last route is cached and re-drawn from
+   cache (no re-fetch) by the styledata handler. */
+function GM_decodePolyline(str){
+  var coords=[], i=0, lat=0, lng=0;
+  str=String(str||"");
+  while(i<str.length){
+    var shift=0, result=0, b=0;
+    do{ b=str.charCodeAt(i++)-63; result|=(b&0x1f)<<shift; shift+=5; }while(b>=0x20&&i<str.length);
+    lat+=((result&1)?~(result>>1):(result>>1));
+    shift=0; result=0;
+    do{ b=str.charCodeAt(i++)-63; result|=(b&0x1f)<<shift; shift+=5; }while(b>=0x20&&i<str.length);
+    lng+=((result&1)?~(result>>1):(result>>1));
+    coords.push([lng/1e6,lat/1e6]);
+  }
+  return coords;
+}
+function GM_fetchBaladRoute(oLat,oLng,tLat,tLng,cb){
+  var done=false;
+  var finish=function(r){ if(done) return; done=true; try{ cb(r); }catch(e){} };
+  try{
+    if(typeof fetch==="undefined"){ finish(null); return; }
+    var url="https://direction.raah.ir/navigation-v7/directions/v5/mapbox/driving-traffic/"
+      +oLng.toFixed(6)+","+oLat.toFixed(6)+";"+tLng.toFixed(6)+","+tLat.toFixed(6);
+    FM_fetchWithTimeout(url,{method:"GET",headers:{"Accept":"application/json","Accept-Language":"fa-IR,fa;q=0.9,en;q=0.8"}},FM_ROUTE_TIMEOUT_MS).then(function(r){
+      if(!r||!r.ok) throw new Error("http "+(r?r.status:"?"));
+      return r.json();
+    }).then(function(js){
+      var rt=(js&&js.routes&&js.routes[0])||null;
+      if(!rt||typeof rt.geometry!=="string") throw new Error("empty");
+      var coords=GM_decodePolyline(rt.geometry);
+      if(coords.length<2) throw new Error("empty");
+      finish({mode:"road",coords:coords,distM:(typeof rt.distance==="number"?Math.round(rt.distance):-1),durS:(typeof rt.duration==="number"?Math.round(rt.duration):-1)});
+    }).catch(function(){ finish(null); });
+  }catch(e){ finish(null); }
+}
+function GM_clearRoute(entry){
+  try{
+    if(!entry||!entry.map) return;
+    var map=entry.map;
+    try{ if(map.getLayer("gm-route-line")) map.removeLayer("gm-route-line"); }catch(e){}
+    try{ if(map.getLayer("gm-route-origin")) map.removeLayer("gm-route-origin"); }catch(e){}
+    try{ if(map.getSource("gm-route")) map.removeSource("gm-route"); }catch(e){}
+    try{ if(map.getSource("gm-route-origin")) map.removeSource("gm-route-origin"); }catch(e){}
+    try{ var chip=map.getContainer().querySelector(".map-route-tag"); if(chip) chip.remove(); }catch(e){}
+    entry._routeDrawn=null;
+  }catch(e){}
+}
+function GM_routeLine(entry,coords,mode,distM,durS){
+  if(!entry||!entry.map||!coords||coords.length<2) return;
+  try{
+    GM_clearRoute(entry);
+    var map=entry.map;
+    map.addSource("gm-route",{type:"geojson",data:{type:"Feature",geometry:{type:"LineString",coordinates:coords}}});
+    var paint={"line-color":mode==="road"?"#2563eb":"#b45309","line-width":4,"line-opacity":0.9};
+    if(mode!=="road") paint["line-dasharray"]=[2,1.5];
+    map.addLayer({id:"gm-route-line",type:"line",source:"gm-route",paint:paint});
+    var o=coords[0];
+    map.addSource("gm-route-origin",{type:"geojson",data:{type:"Feature",geometry:{type:"Point",coordinates:o}}});
+    map.addLayer({id:"gm-route-origin",type:"circle",source:"gm-route-origin",
+      paint:{"circle-radius":6,"circle-color":"#2563eb","circle-stroke-width":2,"circle-stroke-color":"#ffffff"}});
+    try{
+      var lons=coords.map(function(c){ return c[0]; }), lats=coords.map(function(c){ return c[1]; });
+      map.fitBounds([[Math.min.apply(null,lons),Math.min.apply(null,lats)],[Math.max.apply(null,lons),Math.max.apply(null,lats)]],{padding:[40,40],maxZoom:16});
+    }catch(e){}
+    entry._routeDrawn={coords:coords,mode:mode,distM:distM,durS:durS};
+    GM_ROUTE.mode=mode; GM_ROUTE.from={lat:coords[0][1],lng:coords[0][0]};
+    try{
+      var chip=document.createElement("div");
+      chip.className="map-hud map-route-tag";
+      var label=(mode==="road"?TR('k8094','مسیر جاده‌ای'):TR('k8093','خط مستقیم — مسیر جاده‌ای نیست'));
+      if(distM>=0) label+=": "+fa(distM)+" "+TR('k2737','متر');
+      if(mode==="road"&&durS>=0) label+=" · "+fa(Math.max(1,Math.round(durS/60)))+" "+TR('k8032','دقیقه');
+      chip.textContent=label;
+      map.getContainer().appendChild(chip);
+    }catch(e){}
+  }catch(e){}
+}
+function GM_redrawRouteCached(entry){
+  if(!entry||!entry.map||!entry._routeDrawn) return;
+  var r=entry._routeDrawn;
+  GM_routeLine(entry,r.coords,r.mode,r.distM,r.durS);
+}
+function GM_drawRoute(entry){
+  if(!entry||!entry.map) return;
+  var to=GM_ROUTE.to; if(!to||!isFinite(+to.lat)||!isFinite(+to.lng)) return;
+  /* Sources/layers need a loaded style — wait for it, once. */
+  if(!entry._styleOk){
+    try{ entry.map.once("load",function(){ try{ GM_drawRoute(entry); }catch(e){} }); }catch(e){}
+    return;
+  }
+  var from=null;
+  try{ if(FM.fix&&isFinite(+FM.fix.lat)&&isFinite(+FM.fix.lng)) from={lat:+FM.fix.lat,lng:+FM.fix.lng}; }catch(e){}
+  if(!from){
+    /* No fix yet: take one fresh best-fix read, then draw (once). */
+    if(!GM_ROUTE._fixTried){
+      GM_ROUTE._fixTried=true;
+      try{ FM_ensureFix(true,function(){ try{ if(curView==="groupmap"&&entry.map) GM_drawRoute(entry); }catch(e){} }); }catch(e){}
+    }
+    return;
+  }
+  GM_ROUTE.from=from;
+  var straight=function(){
+    GM_routeLine(entry,[[from.lng,from.lat],[+to.lng,+to.lat]],"straight",FM_distM(from.lat,from.lng,+to.lat,+to.lng),null);
+  };
+  if(typeof fetch==="undefined"){ straight(); return; }
+  GM_fetchBaladRoute(from.lat,from.lng,+to.lat,+to.lng,function(r){
+    try{
+      if(!entry.map) return;
+      if(r&&r.coords&&r.coords.length>=2) GM_routeLine(entry,r.coords,"road",r.distM,r.durS);
+      else straight();
+    }catch(e){}
+  });
 }
 function groupMapInitOne(g){
   groupMapOGInit();
   var el=document.getElementById('rmap-'+String(g.id));
-  var ml=BALAD_maplibre();
-  if(!el||!ml) return;
+  if(!el) return;
   if(OG._baladMaps[String(g.id)]){ try{ OG._baladMaps[String(g.id)].map.remove(); }catch(e){} }
   var res=groupMapMarkersFor(g, groupMapMembersFor(g), (OG.mapLocations||{})[String(g.id)]||[]);
-  var entry={map:null,markers:{},placeMarkers:[],missionMarker:null,name:g.name||"",_styleOk:false,_styleTriedFallback:false,_tileErr:0};
+  var entry={map:null,markers:{},placeMarkers:[],missionMarker:null,name:g.name||"",_styleOk:false,_styleTriedFallback:false,_tileErr:0,_provider:"balad",_ml:null,_routeDrawn:null};
   /* Centre: member markers first, else today's mission place, else the
      Tehran default as before. Balad vector tiles stop at maxZoom 16. */
   var center=[51.3890,35.6892], zoom=12;
@@ -14408,22 +14580,32 @@ function groupMapInitOne(g){
     var _mp0=null; try{ _mp0=FM_missionPlace(); }catch(e){ _mp0=null; }
     if(_mp0){ center=[_mp0.lng,_mp0.lat]; zoom=14; }
   }
+  /* v10.4.53 — Balad only (Neshan removed per Parsa 2026-11-25): the map
+     is always built from the vendored Balad MapLibre build. */
+  var map=null;
   /* v10.4.50 — Balad vector map (MapLibre vendored). Attribution is
-     non-compact and always visible (Balad: name/logo + attribution must
-     always be seen); rotation/pitch are off (north-up, like before). */
-  var map=new ml.Map({container:el,style:BALAD_STYLE_URL,center:center,zoom:zoom,
+     non-compact and always visible (Balad: name/logo + attribution
+     must always be seen); rotation/pitch are off (north-up). */
+  var ml=BALAD_maplibre();
+  if(!ml) return;
+  entry._provider="balad"; entry._ml=ml;
+  map=new ml.Map({container:el,style:BALAD_STYLE_URL,center:center,zoom:zoom,
     maxZoom:BALAD_MAXZOOM,minZoom:3,
     attributionControl:{compact:false,customAttribution:BALAD_ATTRIBUTION},
     dragRotate:false,pitchWithRotate:false,touchPitch:false});
   entry.map=map;
-  try{ map.addControl(new ml.NavigationControl({showCompass:false,visualizePitch:false}),"top-left"); }catch(e){}
+  try{ map.addControl(new entry._ml.NavigationControl({showCompass:false,visualizePitch:false}),"top-left"); }catch(e){}
   map.on("load",function(){ entry._styleOk=true; try{ MAPTHEME_baladStyle(entry); }catch(e){} try{ map.resize(); }catch(e){} });
-  map.on("styledata",function(){ try{ MAPTHEME_baladStyle(entry); }catch(e){} });
-  /* Tile/style failure must never blank the map: a style error (or a
-     style that never loads in 12 s) falls back ONCE to the inline Balad
-     fallback style built from the same tile sources; repeated tile
-     errors only raise the existing tiles warning (OG._tilesOk) — the
-     canvas keeps whatever tiles did load, and all markers stay. */
+  map.on("styledata",function(){
+    try{ MAPTHEME_baladStyle(entry); }catch(e){}
+    /* A style change drops custom sources/layers: re-draw the mission
+       route from the cached geometry (no re-fetch). */
+    try{ if(entry._routeDrawn&&entry.map&&!entry.map.getSource("gm-route")) GM_redrawRouteCached(entry); }catch(e){}
+  });
+  /* Tile/style failure must never blank the map: on Balad, a style error
+     (or a style that never loads in 12 s) falls back ONCE to the inline
+     Balad fallback style; repeated tile errors only raise the existing
+     tiles warning (OG._tilesOk). */
   map.on("error",function(ev){
     try{
       var err=ev&&ev.error;
@@ -14436,8 +14618,14 @@ function groupMapInitOne(g){
       if(entry._tileErr>=8){ OG._tilesOk=false; groupMapPaintState(); }
     }catch(e){}
   });
-  setTimeout(function(){ try{ if(!entry._styleOk&&!entry._styleTriedFallback&&entry.map){ entry._styleTriedFallback=true; entry.map.setStyle(BALAD_STYLE_FALLBACK); } }catch(e){} },12000);
-  /* v10.4.50 — themed HUD chrome (compass + theme tag + Balad badge). */
+  setTimeout(function(){
+    try{
+      if(!entry._styleOk&&!entry._styleTriedFallback&&entry.map){
+        entry._styleTriedFallback=true; entry.map.setStyle(BALAD_STYLE_FALLBACK);
+      }
+    }catch(e){}
+  },12000);
+  /* v10.4.53 — themed HUD chrome (compass + theme tag + Balad badge). */
   try{ groupMapPaintHud(el); }catch(e){}
   OG._baladMaps[String(g.id)]=entry;
   if(res.markers.length){
@@ -14561,7 +14749,9 @@ function renderGroupMap(v){
     +'<div class="rowflex" style="margin-top:10px"><button class="btn sm" onclick="OG.shareMyLocation()">'+TR('k2711','اشتراک مکان من')+'</button><button class="btn ghost sm" onclick="openUserSearch()">'+TR('k2723','جست‌وجوی نام کاربری')+'</button><button class="btn ghost sm" onclick="groupMapRefresh()">'+TR('k2710','تازه‌سازی نقشه')+'</button></div></div>';
   h+='<div id="mapGroupCard"></div>';
   if(!gs.length){
-    try{ GM_FOCUS=null; }catch(e){}
+    /* v10.4.52 (issue 3c) — do NOT drop a pending mission focus when
+       there are no groups: it is consumed by the next successful map
+       init once a group exists. */
     h+='<div class="card" style="margin-top:14px"><p class="small">'+TR('k2713','برای دیدن نقشه، اول گروه بسازید یا به گروهی بپیوندید')+'.</p></div>';
   }
   v.innerHTML=h;
@@ -14799,6 +14989,7 @@ function renderToday(v){
   if(!big3.length) big3=todays.filter(function(t){return !t.done;}).slice(0,3);
   var todaysRems=S.reminders.filter(function(r){return r.date===todayKey();});
   var h=vhead("☀️ "+TR('k0105','امروز من'),jalTodayStr(),'<button class="btn" onclick="openTaskModal()"><svg class="ic sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>' + TR('k0124','کار تازه') + '</button>');
+   h+=goAlarmPermCardHTML();
   if(S.announce) h+='<div class="card" style="margin-bottom:14px;border-color:var(--acc2)"><div class="rowflex"><span class="pill gold">' + TR('k1354','اطلاعیه') + ' '+esc(S.announce.by)+'</span><span class="small">'+esc(S.announce.when)+'</span></div><p style="margin:8px 0 0">'+esc(S.announce.text)+'</p></div>';
   /* Shortcuts (sketch 2): Home + walkie-talkie, with icons. */
   h+='<div class="rowflex mytoday-shortcuts"><button class="btn ghost sm" onclick="go(\'home\')">🏠 '+TR('k0256','خانه')+'</button><button class="btn ghost sm" onclick="go(\'walkie\')">🎙️ '+TR('k2001','واکی‌تاکی')+((typeof WT!=="undefined"&&WT.joined)?' <span class="wt-live-dot"></span>':'')+'</button></div>';
@@ -17226,12 +17417,14 @@ var RENDER={ home:renderHome, today:renderToday, week:renderWeek, calendar:rende
     <p class="small" data-i18n="k2116">برای اینکه بخش‌های آنلاین درست کار کنند، این دسترسی‌ها لازم‌اند. هر کدام را که ندهید، همان بخش خاموش می‌ماند؛ بقیه برنامه کار می‌کند.</p>
     <div class="listrow"><div class="grow"><b data-i18n="k2294">میکروفون</b><div class="small" data-i18n="k2295">برای واکی‌تاکی و تماس صوتی</div></div><button class="btn sm" id="permMicBtn" onclick="PERM.askMic()" data-i18n="k2300">فعال‌کردن</button></div>
     <div class="listrow"><div class="grow"><b data-i18n="k2296">اعلان‌ها</b><div class="small" data-i18n="k2297">برای باخبر شدن از آلارم‌ها و پایان تایمر تمرکز، حتی وقتی برنامه باز نیست</div></div><button class="btn sm" id="permNotifBtn" onclick="PERM.askNotif()" data-i18n="k2300">فعال‌کردن</button></div>
+    <div class="listrow"><div class="grow"><b>آلارم دقیق</b><div class="small">برای اینکه یادآوری‌ها حتی وقتی برنامه بسته است سر ساعت زنگ بخورند</div></div><button class="btn sm" id="permExactBtn" onclick="PERM.askExact()">فعال‌کردن</button></div>
+    <div class="listrow"><div class="grow"><b>معافیت از بهینه‌سازی باتری</b><div class="small">تا در خواب عمیق گوشی هم آلارم سر وقت برسد</div></div><button class="btn sm" id="permBatteryBtn" onclick="PERM.askBattery()">فعال‌کردن</button></div>
     <div class="listrow"><div class="grow"><b data-i18n="k2298">کار در پس‌زمینه</b><div class="small" data-i18n="k2299">تا با قفل‌شدن صفحه، صدا ادامه داشته باشد</div></div><button class="btn sm" id="permBgBtn" onclick="PERM.askBg()" data-i18n="k2300">فعال‌کردن</button></div>
     <div class="listrow"><div class="grow"><b data-i18n="k2469">دسترسی به تقویم و ساعت</b><div class="small" data-i18n="k2470">با این دسترسی، آلارم‌ها و یادآوری‌ها می‌توانند از تقویم و ساعت دستگاه استفاده کنند. بدون آن هم برنامه کامل کار می‌کند.</div></div><button class="btn sm" id="permCalBtn" onclick="PERM.askCal()" data-i18n="k2471">اجازه می‌دهم</button></div>
     <div class="listrow"><div class="grow"><b data-i18n="k2491">دسترسی به مکان</b><div class="small" data-i18n="k2492">با این دسترسی می‌توانید مکان خود را برای گروه بفرستید و مکان زنده را با اعضای گروه به اشتراک بگذارید؛ فقط وقتی خودتان بخواهید. بدون آن هم برنامه کامل کار می‌کند.</div></div><button class="btn sm" id="permLocBtn" onclick="PERM.askLoc()" data-i18n="k2471">اجازه می‌دهم</button></div>
     <div class="listrow"><div class="grow"><b data-i18n="k2509">دسترسی به حافظه و موسیقی</b><div class="small" data-i18n="k2510">با این دسترسی می‌توانید برای آلارم‌ها و یادآوری‌ها، موسیقی دلخواه خودتان را از گوشی انتخاب کنید؛ موسیقی فقط روی همین دستگاه می‌ماند و به سرور فرستاده نمی‌شود. بدون آن هم برنامه کامل کار می‌کند.</div></div><button class="btn sm" id="permStorageBtn" onclick="PERM.askStorage()" data-i18n="k2471">اجازه می‌دهم</button></div>
     <button class="btn ghost" style="width:100%;justify-content:center;margin-top:12px" onclick="PERM.close()" data-i18n="k2301">بعداً</button>
-    <button class="btn permContinue" id="permContinueBtn" onclick="PERM.close()" data-i18n="k0083">ادامه</button>
+    <button class="btn permContinue" id="permContinueBtn" onclick="PERM.close(true)" data-i18n="k0083">ادامه</button>
   </div>
 </div>
 <div id="pwSheet" style="display:none;position:fixed;inset:0;z-index:170;background:rgba(0,0,0,.6);align-items:center;justify-content:center;padding:16px"></div>
@@ -34420,6 +34613,7 @@ SB.flushPointsQueue=function(){
    Mic: walkie-talkie + focus sessions. Notifications: alarms, Pomodoro
    end, group-event "starting soon", key-expiry and weekly-review nudges
    — the local types that actually reach outside the app (v10.4.41).
+   v10.4.53 (F4): exact-alarm + battery rows added — the two gates that decide closed-app delivery.
    Chat / power / support messages have no outside-app path yet (push
    decision pending). Background / battery: walkie-talkie keeps working with the
    screen off/locked (needs the APK foreground service + wake lock). */
@@ -34450,7 +34644,11 @@ var PERM={done:false,
      if(!loc&&B&&B.isLocationGranted){ try{ loc=!!B.isLocationGranted(); }catch(e){} }
      var sto=!!S.permStorage;
      if(!sto&&B&&B.isStorageGranted){ try{ sto=!!B.isStorageGranted(); }catch(e){} }
-     return mic&&notif&&bg&&cal&&loc&&sto;
+     var ex=true;
+     if(B&&B.canScheduleExactAlarms){ try{ ex=!!B.canScheduleExactAlarms(); }catch(e){} }
+     var bt=true;
+     if(B&&B.isIgnoringBatteryOptimizations){ try{ bt=!!B.isIgnoringBatteryOptimizations(); }catch(e){} }
+     return mic&&notif&&bg&&cal&&loc&&sto&&ex&&bt;
    }catch(e){ return false; }
   },
   refreshCalLoc:function(){
@@ -34529,11 +34727,17 @@ var PERM={done:false,
         var bg=false; try{ bg=!!B.isBackgroundServiceRunning(); }catch(e){}
         if(bg){ S.permBg=true; var bb=$("permBgBtn"); if(bb) bb.textContent="✓ "+TR('k9016','سرویس پس‌زمینه فعال شد'); }
       }
+      if(B&&B.canScheduleExactAlarms){ var exg=false; try{ exg=!!B.canScheduleExactAlarms(); }catch(e){} if(exg){ var eb=$("permExactBtn"); if(eb) eb.textContent="✓ فعال شد"; } }
+      if(B&&B.isIgnoringBatteryOptimizations){ var btg=false; try{ btg=!!B.isIgnoringBatteryOptimizations(); }catch(e){} if(btg){ var bb2=$("permBatteryBtn"); if(bb2) bb2.textContent="✓ فعال شد"; } }
       if(S.permNotif||S.permBg) save();
     }catch(e){}
   },
- close:function(){
-   try{ localStorage.setItem("go-perm-done","1"); }catch(e){}
+ close:function(force){
+   /* v10.4.53 (F4): "بعداً" / ✕ only hides the overlay for this session —
+      it must NOT set go-perm-done while any gate is still closed, or the
+      overlay would never reappear to repair it. Only an explicit "ادامه"
+      (force=true) dismisses it permanently. */
+   try{ if(force||PERM.allGranted()) localStorage.setItem("go-perm-done","1"); }catch(e){}
    PERM.done=true; var ov=$("permOverlay"); if(ov) ov.style.display="none";
  },
  askMic:function(){
@@ -34572,6 +34776,7 @@ var PERM={done:false,
        if(g){
          try{ clearInterval(timer); }catch(e){}
          S.permNotif=true; save();
+         try{ goAlarmFlushPending(false); }catch(e){}
          var b2=$("permNotifBtn"); if(b2) b2.textContent="✓ "+TR('k2121','اعلان‌ها فعال شد');
          toast(TR('k9019','اعلان‌ها روی دستگاه فعال شد')+".");
        }
@@ -34584,6 +34789,28 @@ var PERM={done:false,
      toast(p==="granted"?TR('k2121','اعلان‌ها فعال شد')+".":TR('k2122','اعلان‌ها خاموش ماند؛ پیام‌ها را درون برنامه می‌بینید')+".");
      var b=$("permNotifBtn"); if(b&&p==="granted") b.textContent="✓ "+TR('k2121','اعلان‌ها فعال شد');
    });
+ },
+ askExact:function(){
+   if(!goAlarmRequestExact()){ toast(TR('k6284','یادآوری ثبت شد، ولی آلارم دقیق خاموش است؛ تا وقتی برنامه باز است خبر می‌دهد. از بالای همین صفحه فعالش کنید')+"."); return; }
+   var tries=0;
+   var timer=setInterval(function(){
+     tries++;
+     var ok=false;
+     try{ ok=!!(window.GhostOpsBridge&&window.GhostOpsBridge.canScheduleExactAlarms&&window.GhostOpsBridge.canScheduleExactAlarms()); }catch(e){}
+     if(ok){ clearInterval(timer); var b=$("permExactBtn"); if(b) b.textContent="✓ فعال شد"; try{ SFX.play("chime"); }catch(e){} }
+     else if(tries>=20){ clearInterval(timer); }
+   },500);
+ },
+ askBattery:function(){
+   if(!goAlarmRequestBattery()){ toast(TR('k6289','معافیت باتری داده نشد؛ آلارم‌ها به بهترین تلاش کار می‌کنند و ممکن است در خواب عمیق گوشی دیر برسند')+"."); return; }
+   var tries=0;
+   var timer=setInterval(function(){
+     tries++;
+     var ok=false;
+     try{ ok=!!(window.GhostOpsBridge&&window.GhostOpsBridge.isIgnoringBatteryOptimizations&&window.GhostOpsBridge.isIgnoringBatteryOptimizations()); }catch(e){}
+     if(ok){ clearInterval(timer); var b=$("permBatteryBtn"); if(b) b.textContent="✓ فعال شد"; try{ SFX.play("chime"); }catch(e){} }
+     else if(tries>=20){ clearInterval(timer); }
+   },500);
  },
  askBg:function(){
    var B=window.GhostOpsBridge;
@@ -42122,9 +42349,11 @@ function renderQuests(v){
      The app ALWAYS passes p_date = todayKey() (device-local date), never the
      server default (server current_date is UTC).
    - mission_checkin(p_key, p_mission_id, p_lat, p_lng, p_osm_id, p_place_lat,
-     p_place_lng, p_place_name, p_request_id) — accept iff distance <= 100 m.
-   - mission_timer_add(p_key, p_mission_id, p_minutes, p_request_id) — p_minutes
-     is a positive multiple of 25, <= 150; p_request_id REQUIRED.
+     p_place_lng, p_place_name, p_request_id, p_accuracy) — accept iff
+     distance − accuracy <= 100 m (allowance capped at 200 m; delta §452.3).
+   - mission_timer_add — DEAD in v10.4.52 (no timer missions any more);
+     the server function is left in place (never callable on a post-
+     10.4.52 mission) — see delta §452.5.
    - Points NEVER flow through mission RPCs. One SB.addPoints("mission", null,
      {noQueue:true, requestId}) per completed mission, request id persisted
      BEFORE the mission RPC (questClaim pattern). Offline = refuse, never queue.
@@ -42140,7 +42369,7 @@ function renderQuests(v){
    - v10.4.50 (Balad): the client resolves places with the Balad web search
      (GET search.raah.ir/v6/, no key, plain JSON), scoped to the anchor by the
      map-viewport polygon + location + camera, searched by the GENERIC Persian
-     term (کتابخانه / پارک / باشگاه ورزشی / مسجد) — never by exact name
+     term (کتابخانه / پارک / باشگاه ورزشی / کافه / کتابفروشی) — never by exact name
      (Balad calls it «کتابخانه الغدیر», so «کتابخانه غدیر» returns 0).
      Optional official keyed search (search.services.balad.ir/v5, Bearer key)
      runs first ONLY when FM_BALAD_API_KEY is set; it is empty by default and
@@ -42171,7 +42400,7 @@ function renderQuests(v){
      and rescans, so the anchor works on a fresh boot without a prior map
      visit (at most one feed load per 60 s). NO fresh fix is ever taken for
      place generation. The check-in at completion STILL uses a fresh
-     OG.accurateFix with the 100 m gate — that step is unchanged. Surveyed:
+     OG.accurateFix with the accuracy-aware 100 m gate (v10.4.52). Surveyed:
      no stored local last-known location exists in the app (no S.myLoc /
      localStorage key; the live watch keeps only a push timestamp), and no
      new store was created. No anchor -> no place list -> the substitute
@@ -42179,11 +42408,11 @@ function renderQuests(v){
    DEGRADATION (never an empty or lying day):
    - mission_daily unreachable (offline / SQL not live yet / no server identity)
      -> cached day -> locally generated deterministic day from the user's own
-     data (tasks / Pomodoro / habits). The local fallback uses a djb2 hash,
+     data (tasks / habits). The local fallback uses a djb2 hash,
      NOT the server md5 seed, so it intentionally does NOT reproduce server
      rows; a slot is the unit of completion (see below).
    - A checkin mission with no place list -> a clearly-labelled SUBSTITUTE
-     non-location mission (timer / tasks / habit, from the user's own data).
+     non-location mission (tasks / habit, from the user's own data).
      The server row stays 'active'; the SLOT is consumed client-side
      (S.fieldMissions.subDone[date:slot]) and the substitute is awarded once
      via addPoints("mission") with the slot's stable request id, so the same
@@ -42191,18 +42420,17 @@ function renderQuests(v){
    - Owner-only sessions (ownerMode, no Auth uid, no key) have no server
      identity for mission RPCs — exactly like quest chests, they run the full
      local mission experience; points need a server identity.
-   TIMER: standalone 25-minute-block countdown (endsAt-based, pausable).
-   Only completed blocks are submitted, one mission_timer_add per block, with
-   a per-block request id persisted first. Partial/paused minutes are never
-   submitted. A block completed while offline is banked locally as a pending
-   block (explicit retry button) — completed work is never dropped and points
-   are never queued. One active timer at a time: starting while the Pomodoro
-   focus timer runs is refused, and vice versa is Pomodoro's own guard. */
+   TIMER (v10.4.52 — REMOVED from missions): the mission-timer subsystem
+   (kind "timer", FM_TIMER*, mission_timer_add) is gone — field missions
+   are field + location only (Parsa 2026-11-25). The STANDALONE Pomodoro
+   study timer (renderTimer / togglePomo) is untouched: it is a separate
+   feature, not a mission, and keeps working exactly as before. */
 var FM_CATS=[
  {k:"library",tk:"k8050",fa:"کتابخانه",en:"Library",nomClass:"amenity",nomType:"library",v4slug:"library"},
  {k:"park",tk:"k8051",fa:"پارک",en:"Park",nomClass:"leisure",nomType:"park",v4slug:"park"},
  {k:"gym",tk:"k8052",fa:"باشگاه ورزشی",en:"Gym",nomClass:"leisure",nomType:"fitness_centre",v4slug:"fitness-club"},
- {k:"mosque",tk:"k8053",fa:"مسجد",en:"Mosque",nomClass:"amenity",nomType:"place_of_worship",v4slug:"mosque"},
+ {k:"cafe",tk:"k8090",fa:"کافه",en:"Cafe",nomClass:"amenity",nomType:"cafe",v4slug:"coffee-shop"},
+ {k:"bookstore",tk:"k8091",fa:"کتابفروشی",en:"Bookstore",nomClass:"shop",nomType:"books",v4slug:""},
 ];
 /* v10.4.50 — Balad place search (replaces Overpass + Nominatim-as-primary).
    FM_BALAD_API_KEY is EMPTY on purpose: the shipped path is the no-key v6
@@ -42218,18 +42446,17 @@ var FM_BALAD_V4B="https://search.raah.ir/v4/bundle-search/";
 var FM_BALAD_V5="https://search.services.balad.ir/v5/service/";
 var FM_BALAD_API_KEY="";
 var FM_NOMINATIM="https://nominatim.openstreetmap.org/search";
-var FM_CHECKIN_M=100, FM_RADIUS_M=2000, FM_BLOCK_S=25*60, FM_PLACES_TTL=24*3600*1000;
+var FM_CHECKIN_M=100, FM_RADIUS_M=2000, FM_PLACES_TTL=24*3600*1000, FM_ACC_ALLOW_MAX_M=200, FM_ROUTE_TIMEOUT_MS=10000;
 var FM_FIX_MAX_AGE_MS=90000, FM_FIX_POOR_M=100, FM_WATCH_MIN_MS=5000;
-var FM={day:null,rows:null,src:null,loading:false,places:{},sel:{},fix:null,fixAcc:null,fixAt:0,fixPoor:false,watchId:null,watchLast:0,watchNear:null,busy:{}};
-var FM_TIMER={key:null,leftSec:FM_BLOCK_S,run:false,int:null,endsAt:0};
-Object.assign(I18N_EN,{"k8000":"Field missions","k8001":"Three missions a day: one out in the field, the rest with your own focus and tasks.","k8002":"Today's missions","k8003":"Completed","k8004":"Active","k8005":"Check-in","k8006":"I am here","k8007":"Your distance","k8008":"Refresh distance","k8009":"Find nearby places","k8010":"Place list unavailable — check-in needs a place","k8011":"Study timer","k8012":"Start","k8013":"Pause","k8014":"Resume","k8015":"Stop","k8016":"Every 25 minutes is one full block; partial minutes are never recorded","k8017":"Full block recorded","k8018":"Check-in needs the internet","k8019":"away — move closer to the place","k8020":"Check-in done","k8021":"Mission completed","k8022":"Offline — today's saved copy","k8023":"Substitute mission","k8024":"In place of the location mission, because no place list is available","k8025":"Claim points","k8026":"Getting your location…","k8027":"Another timer is running","k8028":"Unsubmitted block","k8029":"Submit block","k8030":"Place","k8031":"Target","k8032":"min","k8033":"Loading missions…","k8034":"Missions are shown from the local copy","k8035":"Nearest place","k8036":"Open in map","k8037":"Saved list","k8038":"Points were not recorded; try again","k8039":"Go to this place","k8040":"Focus","k8041":"Do tasks","k8042":"Today's habit","k8043":"tasks done today","k8044":"Go to tasks","k8045":"Go to habits","k8046":"This habit is done today","k8047":"A mission timer is already running; stop it first","k8048":"Points were already earned for this slot today","k8049":"Recorded blocks","k8050":"Library","k8051":"Park","k8052":"Gym","k8053":"Mosque","k8054":"Market","k8055":"Location mission","k8056":"Focus mission","k8057":"Tasks mission","k8058":"Habit mission","k8059":"Check-in needs a place","k8060":"Name-based place search","k8061":"No place found","k8062":"The Pomodoro timer is running; stop it first","k8063":"Verifying location…","k8064":"Selected place","k8065":"Block completed but offline; it will be submitted when online","k8066":"tasks","k8067":"This habit is not done yet today","k8068":"Check-in is accepted only within 100 m of the place","k8079":"To do a location mission, first share your location on the group map","k8080":"Based on the location you shared on the group map","k8070":"Map theme","k8071":"Standard","k8072":"GTA San Andreas","k8073":"Red Dead","k8074":"Clash of Clans","k8075":"Today's mission","k8076":"Map theme changed","k8077":"Today's mission place is marked on the map","k8078":"Today's mission place is not set yet","k8081":"The distance is stale; tap \u201cRefresh distance\u201d for a fresh one","k8083":"Location accuracy is low; the distance is approximate","k8087":"Open in Balad","k8089":"North"});
+var FM={day:null,rows:null,src:null,loading:false,places:{},sel:{},fix:null,fixAcc:null,fixAt:0,fixPoor:false,watchId:null,watchLast:0,watchNear:null,watchStartedAt:0,watchFixCount:0,watchErr:null,busy:{}};
+Object.assign(I18N_EN,{"k8000":"Field missions","k8001":"Three missions a day: field missions at real places, plus your own tasks and habits.","k8002":"Today's missions","k8003":"Completed","k8004":"Active","k8005":"Check-in","k8006":"I am here","k8007":"Your distance","k8008":"Refresh distance","k8009":"Find nearby places","k8010":"Place list unavailable — check-in needs a place","k8011":"Study timer","k8012":"Start","k8013":"Pause","k8014":"Resume","k8015":"Stop","k8016":"Every 25 minutes is one full block; partial minutes are never recorded","k8017":"Full block recorded","k8018":"Check-in needs the internet","k8019":"away — move closer to the place","k8020":"Check-in done","k8021":"Mission completed","k8022":"Offline — today's saved copy","k8023":"Substitute mission","k8024":"In place of the location mission, because no place list is available","k8025":"Claim points","k8026":"Getting your location…","k8027":"Another timer is running","k8028":"Unsubmitted block","k8029":"Submit block","k8030":"Place","k8031":"Target","k8032":"min","k8033":"Loading missions…","k8034":"Missions are shown from the local copy","k8035":"Nearest place","k8036":"Open in map","k8037":"Saved list","k8038":"Points were not recorded; try again","k8039":"Go to this place","k8040":"Focus","k8041":"Do tasks","k8042":"Today's habit","k8043":"tasks done today","k8044":"Go to tasks","k8045":"Go to habits","k8046":"This habit is done today","k8047":"A mission timer is already running; stop it first","k8048":"Points were already earned for this slot today","k8049":"Recorded blocks","k8050":"Library","k8051":"Park","k8052":"Gym","k8054":"Market","k8055":"Location mission","k8056":"Focus mission","k8057":"Tasks mission","k8058":"Habit mission","k8059":"Check-in needs a place","k8060":"Name-based place search","k8061":"No place found","k8062":"The Pomodoro timer is running; stop it first","k8063":"Verifying location…","k8064":"Selected place","k8065":"Block completed but offline; it will be submitted when online","k8066":"tasks","k8067":"This habit is not done yet today","k8068":"Check-in is accepted within 100 m of the place; the phone's location accuracy (up to 200 m) counts towards it","k8079":"To do a location mission, first share your location on the group map","k8080":"Based on the location you shared on the group map","k8070":"Map theme","k8071":"Standard","k8072":"GTA San Andreas","k8073":"Red Dead","k8074":"Clash of Clans","k8075":"Today's mission","k8076":"Map theme changed","k8077":"Today's mission place is marked on the map","k8078":"Today's mission place is not set yet","k8081":"The distance is stale; tap \u201cRefresh distance\u201d for a fresh one","k8083":"Location accuracy is low; the distance is approximate","k8087":"Open in Balad","k8089":"North","k8090":"Cafe","k8091":"Bookstore","k8092":"Route","k8093":"Straight line — not a road route","k8094":"Road route","k8097":"Location accuracy","k8098":"The live tracker is not delivering fixes — tap “Refresh distance” or check location permission","k8099":"Place lookup failed","k8100":"You have not shared your location yet","k6296":"Notifications are off — this reminder will not ring outside the app until you turn notifications on","k6297":"The alarm channel is blocked in the phone Settings, so no alarm can appear — open the channel settings to fix it","k6298":"Open alarm channel settings","k6299":"Notifications on — queued reminders were handed to the phone alarm","k6300":"A reminder did not ring on time because notifications were off — it is shown here as overdue instead of marked done"});
 function FM_hash(s){ var h=5381,i; s=String(s||""); for(i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))>>>0; } return h>>>0; }
 function FM_uidSeed(){ try{ if(typeof SB!=="undefined"&&SB.uid) return String(SB.uid); }catch(e){} try{ var k=(typeof SB!=="undefined"&&typeof SB.keyForRpc==="function")?SB.keyForRpc():null; if(k) return "key:"+k; }catch(e){} try{ if(S&&S.user&&S.user.name) return "name:"+S.user.name; }catch(e){} return "local"; }
 function FM_keyForRpc(){ try{ return (typeof SB!=="undefined"&&typeof SB.keyForRpc==="function")?SB.keyForRpc():null; }catch(e){ return null; } }
 function FM_state(){
   if(!S.fieldMissions) S.fieldMissions={};
   var st=S.fieldMissions;
-  var subs={req:{},awarded:{},refused:{},pending:{},subDone:{},subKind:{},subMin:{},localDone:{},localMin:{},pendBlocks:{},blockReq:{}};
+  var subs={req:{},awarded:{},refused:{},pending:{},subDone:{},subKind:{},localDone:{}};
   for(var k in subs){ if(!st[k]||typeof st[k]!=="object") st[k]=subs[k]; }
   return st;
 }
@@ -42239,11 +42466,6 @@ function FM_reqId(dk,slot){
   var st=FM_state(), key=FM_key(dk,slot);
   if(typeof st.req[key]!=="string"||!st.req[key]){ st.req[key]=FM_genReqId(); try{ save(); }catch(e){} }
   return st.req[key];
-}
-function FM_blockReqId(dk,slot,idx){
-  var st=FM_state(), key=FM_key(dk,slot)+":b"+idx;
-  if(typeof st.blockReq[key]!=="string"||!st.blockReq[key]){ st.blockReq[key]=FM_genReqId(); try{ save(); }catch(e){} }
-  return st.blockReq[key];
 }
 /* Offline pre-check — mirrors questClaim exactly (navigator + SB identity). */
 function FM_offline(){
@@ -42279,12 +42501,13 @@ function FM_localDay(dk){
   };
   var rows=[];
   rows.push(mk(0,"checkin",FM_CATS[seed%FM_CATS.length].k,null,null,null));
-  var pick1=(seed>>>3)%3, pick2=(seed>>>6)%3;
+  var pick1=(seed>>>3)%2, pick2=(seed>>>6)%2;
+  /* v10.4.52 — NO timer missions any more (Parsa: field missions must
+     have no Pomodoro at all). Non-location slots are tasks or habit. */
   var mkNonLoc=function(slot,pick){
-    if(pick===0) return mk(slot,"timer","",((seed>>>(slot?9:12))&1)?50:25,null,null);
-    if(pick===1) return mk(slot,"tasks","",null,2+((seed>>>(slot?11:14))&1),null);
+    if(pick===0) return mk(slot,"tasks","",null,2+((seed>>>(slot?11:14))&1),null);
     if(habits.length){ var h=habits[FM_hash(dk+":"+slot)%habits.length]; return mk(slot,"habit","",null,null,h); }
-    return mk(slot,"timer","",25,null,null);
+    return mk(slot,"tasks","",null,2,null);
   };
   rows.push(mkNonLoc(1,pick1));
   rows.push(mkNonLoc(2,pick2));
@@ -42294,11 +42517,12 @@ function FM_localDay(dk){
 function FM_subFor(dk,slot){
   var st=FM_state(), key=FM_key(dk,slot), sub=st.subKind[key];
   var habits=[]; try{ habits=(S.habits||[]).filter(function(h){ return h&&h.id&&h.name; }); }catch(e){}
-  var valid=sub&&sub.kind&&(sub.kind==="timer"||sub.kind==="tasks"||(sub.kind==="habit"&&FM_habitById(sub.habitId)));
+  var valid=sub&&sub.kind&&(sub.kind==="tasks"||(sub.kind==="habit"&&FM_habitById(sub.habitId)));
   if(!valid){
-    var cands=["timer","tasks"]; if(habits.length) cands.push("habit");
+    /* v10.4.52 — substitutes are tasks/habit only, never a timer. */
+    var cands=["tasks"]; if(habits.length) cands.push("habit");
     var kind=cands[FM_hash(FM_uidSeed()+"|sub|"+dk+":"+slot)%cands.length];
-    sub={kind:kind,target_minutes:kind==="timer"?25:null,target_count:kind==="tasks"?2:null,
+    sub={kind:kind,target_minutes:null,target_count:kind==="tasks"?2:null,
       habitId:null,habitName:null};
     if(kind==="habit"){ var h=habits[FM_hash(dk+":subh:"+slot)%habits.length]; sub.habitId=h.id; sub.habitName=h.name; }
     st.subKind[key]=sub; try{ save(); }catch(e){}
@@ -42314,7 +42538,14 @@ function FM_cacheRead(dk){
     /* v10.4.47 (B1): a cached day can still hold a 'market' mission
        from before the removal — show it as the library mission the
        server migration produces instead (done rows keep history). */
-    d.rows.forEach(function(r){ if(r&&r.category==="market"&&r.status!=="done") r.category="library"; });
+    d.rows.forEach(function(r){
+      if(!r) return;
+      if(r.category==="market"&&r.status!=="done") r.category="library";
+      /* v10.4.52 (mosque removal + no timer missions): cached rows from
+         before this version are migrated, never silently re-labelled. */
+      if(r.category==="mosque"&&r.status!=="done") r.category="library";
+      if(r.kind==="timer"&&r.status!=="done"){ r.kind="tasks"; r.category="tasks"; r.target_minutes=null; r.target_count=r.target_count||2; }
+    });
     return d.rows;
   }catch(e){ return null; }
 }
@@ -42375,7 +42606,13 @@ function FM_loadDay(dk,cb){
       /* v10.4.47 (B1): defence in depth — a server that has not run
          the v10.4.47 delta yet can still deal 'market'; show it as
          library (the migration target) instead of a market mission. */
-      norm.forEach(function(r){ if(r.category==="market"&&r.status!=="done") r.category="library"; });
+      norm.forEach(function(r){
+        if(r.category==="market"&&r.status!=="done") r.category="library";
+        /* v10.4.52 — same migration as the cache (mosque -> library,
+           timer -> tasks); done rows keep their history. */
+        if(r.category==="mosque"&&r.status!=="done") r.category="library";
+        if(r.kind==="timer"&&r.status!=="done"){ r.kind="tasks"; r.category="tasks"; r.target_minutes=null; r.target_count=r.target_count||2; }
+      });
       FM.day=dk; FM.rows=norm; FM.src=src;
       if(src==="server") FM_cacheWrite(dk,norm);
     } else if(!FM.rows){
@@ -42514,6 +42751,17 @@ function FM_fetchWithTimeout(url,opts,ms){
     fetch(url,opts).then(function(r){ clearTimeout(to); resolve(r); }).catch(function(e){ clearTimeout(to); reject(e); });
   });
 }
+/* v10.4.52 (issue 4d) — surface lookup failures instead of degrading
+   silently to a substitute. Only network/HTTP/timeout failures count;
+   a 200 with no places ("empty") is not an error. */
+function FM_notePlaceErr(cat,err){
+  try{
+    var msg=String((err&&err.message)||err||"");
+    if(!msg||msg==="empty") return;
+    if(!FM._placeErr) FM._placeErr={};
+    FM._placeErr[cat]=msg;
+  }catch(e){}
+}
 /* v10.4.50 — FM_parseOverpass REMOVED with Overpass (see FM_parseBalad). */
 /* ---- Places: Balad v5 (only with a key) -> Balad v6 (no key) -> Balad v4 bundle (no key) -> Nominatim (Persian); cached last-good; never invented ---- */
 function FM_fetchPlaces(cat,fix,cb){
@@ -42526,6 +42774,7 @@ function FM_fetchPlaces(cat,fix,cb){
     if(list&&list.length){
       st.state=state||via; st.via=via; st.list=list;
       FM_placesCacheWrite(cat,list);
+      try{ if(FM._placeErr) delete FM._placeErr[cat]; }catch(e){}
     } else {
       var cached=FM_placesCacheRead(cat);
       if(cached){ st.state="cached"; st.via="cached"; st.list=cached; }
@@ -42553,7 +42802,7 @@ function FM_fetchPlaces(cat,fix,cb){
       var list=FM_parseBalad(json,fix,cat);
       if(!list.length) throw new Error("empty");
       finish(list,"balad","balad");
-    }).catch(function(){ tryV4(); });
+    }).catch(function(err){ FM_notePlaceErr(cat,err); tryV4(); });
   };
   var tryV5=function(){
     var c=FM_catByKey(cat);
@@ -42568,7 +42817,7 @@ function FM_fetchPlaces(cat,fix,cb){
       var list=FM_parseBaladV5(json,fix,cat);
       if(!list.length) throw new Error("empty");
       finish(list,"balad-v5","balad");
-    }).catch(function(){ tryV6(); });
+    }).catch(function(err){ FM_notePlaceErr(cat,err); tryV6(); });
   };
   if(FM_BALAD_API_KEY) tryV5(); else tryV6();
 }
@@ -42601,9 +42850,9 @@ function FM_fetchBaladV4(cat,fix,cb){
     var list=FM_parseBalad({results:[json]},fix,cat);
     if(!list.length) throw new Error("empty");
     var st=FM.places[cat];
-    if(st){ st.state="balad"; st.via="balad-v4"; st.list=list; FM_placesCacheWrite(cat,list); }
+    if(st){ st.state="balad"; st.via="balad-v4"; st.list=list; FM_placesCacheWrite(cat,list); try{ if(FM._placeErr) delete FM._placeErr[cat]; }catch(e){} }
     if(cb) cb(st); FM_refresh();
-  }).catch(function(){ FM_fetchNominatim(cat,fix,cb); });
+  }).catch(function(err){ FM_notePlaceErr(cat,err); FM_fetchNominatim(cat,fix,cb); });
 }
 function FM_fetchNominatim(cat,fix,cb){
   var st=FM.places[cat]||{state:"idle",list:[],via:""};
@@ -42636,13 +42885,15 @@ function FM_fetchNominatim(cat,fix,cb){
     if(list.length){
       st.state="nominatim"; st.via="nominatim"; st.list=list;
       FM_placesCacheWrite(cat,list);
+      try{ if(FM._placeErr) delete FM._placeErr[cat]; }catch(e){}
     } else {
       var cached=FM_placesCacheRead(cat);
       if(cached){ st.state="cached"; st.via="cached"; st.list=cached; }
       else { st.state="none"; st.via=""; st.list=[]; }
     }
     if(cb) cb(st); FM_refresh();
-  }).catch(function(){
+  }).catch(function(err){
+    FM_notePlaceErr(cat,err);
     var cached=FM_placesCacheRead(cat);
     if(cached){ st.state="cached"; st.via="cached"; st.list=cached; }
     else { st.state="none"; st.via=""; st.list=[]; }
@@ -42697,6 +42948,13 @@ function FM_fixPoor(){
   if(FM.fixPoor) return true;
   return (typeof FM.fixAcc==="number"&&FM.fixAcc>FM_FIX_POOR_M);
 }
+function FM_watchStaleHTML(){
+  /* v10.4.52 (issue 4c) — if the watch has run >15 s without delivering
+     a single fix, say so plainly instead of "getting location…" forever. */
+  if(FM.watchId!=null&&FM.watchStartedAt&&Date.now()-FM.watchStartedAt>15000&&(FM.watchFixCount||0)===0)
+    return '<p class="small">⚠️ '+TR('k8098','ردیابی مکان چیزی تحویل نمی‌دهد؛ «تازه‌سازی فاصله» را بزنید یا دسترسی مکان را بررسی کنید')+'</p>';
+  return '<p class="small">'+TR('k8026','در حال دریافت مکان…')+'</p>';
+}
 function FM_fixDistTo(lat,lng){
   var f=FM_fixFresh(); if(!f) return -1;
   return FM_distM(f.lat,f.lng,lat,lng);
@@ -42713,7 +42971,8 @@ function FM_anyNear(){
   try{
     if(!FM.rows) return null;
     var f=FM_fixFresh(); if(!f) return null;
-    if(FM_fixPoor()) return false;
+    /* v10.4.52 — accuracy-aware like the card: distance − accuracy. */
+    var _accAllow=(typeof FM.fixAcc==="number")?Math.min(Math.max(FM.fixAcc,0),FM_ACC_ALLOW_MAX_M):0;
     var dk=FM.day||todayKey();
     for(var i=0;i<FM.rows.length;i++){
       var m=FM.rows[i];
@@ -42724,7 +42983,7 @@ function FM_anyNear(){
       var place=null;
       pst.list.forEach(function(p){ if(p.id===selId) place=p; });
       if(!place) place=pst.list[0];
-      if(place&&FM_distM(f.lat,f.lng,place.lat,place.lng)<=FM_CHECKIN_M) return true;
+      if(place&&(FM_distM(f.lat,f.lng,place.lat,place.lng)-_accAllow)<=FM_CHECKIN_M) return true;
     }
     return false;
   }catch(e){ return null; }
@@ -42854,7 +43113,7 @@ function FM_checkin(m,place){
   if(FM_offline()){ toast(TR('k8018','برای ثبت حضور به اینترنت نیاز است')+"."); return; }
   FM.busy[key]=true;
   toast(TR('k8063','در حال بررسی مکان…'));
-  FM_ensureFix(false,function(fix,acc,err){
+  FM_ensureFix(true,function(fix,acc,err){
     if(!fix){
       FM.busy[key]=false;
       if(err&&err.code===1) toast(TR('k2485','دسترسی به مکان داده نشده؛ دوباره تلاش کنید یا از تنظیمات دستگاه اجازه بدهید')+".");
@@ -42863,13 +43122,12 @@ function FM_checkin(m,place){
       FM_refresh(); return;
     }
     var a=(typeof acc==="number")?acc:((fix&&fix.acc!=null)?fix.acc:null);
-    if(a!=null&&a>FM_CHECKIN_M){
-      FM.busy[key]=false;
-      toast(TR('k3054','دقت مکان پایین است (حدود ')+Math.round(a)+TR('k3055',' متر)؛ برای دقت بیشتر به فضای باز بروید')+".");
-      FM_refresh(); return;
-    }
     var dist=FM_distM(fix.lat,fix.lng,place.lat,place.lng);
-    if(dist<0||dist>FM_CHECKIN_M){
+    /* v10.4.52 (issue 4b) — accuracy-aware gate, same rule as the card
+       and the server: distance − accuracy ≤ 100 m (allowance capped at
+       200 m). An indoor fix at the library no longer refuses outright. */
+    var allow=(typeof a==="number")?Math.min(Math.max(a,0),FM_ACC_ALLOW_MAX_M):0;
+    if(dist<0||dist-allow>FM_CHECKIN_M){
       FM.busy[key]=false;
       toast(fa(dist)+" "+TR('k2737','متر')+" "+TR('k8019','فاصله دارید؛ به مکان نزدیک‌تر شوید')+".");
       FM_refresh(); return;
@@ -42886,7 +43144,7 @@ function FM_checkin(m,place){
       sbRpc("mission_checkin",{p_key:FM_keyForRpc(),p_mission_id:m.mission_id,
         p_lat:fix.lat,p_lng:fix.lng,p_osm_id:String(place.id),
         p_place_lat:place.lat,p_place_lng:place.lng,p_place_name:place.name,
-        p_request_id:reqId}).then(function(res){
+        p_request_id:reqId,p_accuracy:(typeof a==="number"?a:null)}).then(function(res){
         FM.busy[key]=false;
         if(!res||res.error){ toast(TR('k2422','سرور در دسترس نیست؛ اینترنت را بررسی کنید و دوباره تلاش کنید')+"."); FM_refresh(); return; }
         var row=(res.data&&res.data[0])||null;
@@ -42918,173 +43176,6 @@ function FM_checkin(m,place){
     }
   });
 }
-/* ---- Timer submission: one mission_timer_add per completed 25-min block ---- */
-function FM_minutesDone(m,dk){
-  if(m.src==="server") return m.minutes||0;
-  var st=FM_state(), key=FM_key(dk,m.slot);
-  if(m._isSub) return st.subMin[key]||0;
-  return st.localMin[key]||0;
-}
-function FM_submitBlock(m,reqId){
-  var dk=FM.day||todayKey(), st=FM_state(), key=FM_key(dk,m.slot);
-  var isServer=(m.src==="server"&&m.mission_id&&String(m.mission_id).indexOf("local-")!==0);
-  if(!isServer){
-    if(m._isSub) st.subMin[key]=(st.subMin[key]||0)+25;
-    else st.localMin[key]=(st.localMin[key]||0)+25;
-    var mins=FM_minutesDone(m,dk), target=m.target_minutes||25;
-    try{ save(); }catch(e){}
-    if(mins>=target){
-      FM_markDoneLocal(m,dk,!!m._isSub);
-      toast("🎯 "+TR('k8021','مأموریت کامل شد'));
-      FM_award(m,FM_reqId(dk,m.slot));
-    } else {
-      toast(TR('k8017','بلوک کامل ثبت شد')+" — "+fa(mins)+"/"+fa(target)+" "+TR('k8032','دقیقه'));
-      FM_refresh();
-    }
-    return;
-  }
-  if(FM_offline()){
-    var pb=st.pendBlocks[key]||[];
-    var dup=false; pb.forEach(function(b){ if(b.reqId===reqId) dup=true; });
-    if(!dup){ pb.push({reqId:reqId,at:Date.now()}); st.pendBlocks[key]=pb; try{ save(); }catch(e){} }
-    toast(TR('k8065','بلوک کامل شد ولی اینترنت نیست؛ با اتصال ثبت می‌شود')+".");
-    FM_refresh(); return;
-  }
-  try{
-    sbRpc("mission_timer_add",{p_key:FM_keyForRpc(),p_mission_id:m.mission_id,p_minutes:25,p_request_id:reqId}).then(function(res){
-      if(!res||res.error){
-        var pb2=st.pendBlocks[key]||[];
-        var dup2=false; pb2.forEach(function(b){ if(b.reqId===reqId) dup2=true; });
-        if(!dup2){ pb2.push({reqId:reqId,at:Date.now()}); st.pendBlocks[key]=pb2; try{ save(); }catch(e){} }
-        toast(TR('k8038','امتیاز ثبت نشد؛ دوباره تلاش کنید')+"."); FM_refresh(); return;
-      }
-      var row=(res.data&&res.data[0])||null;
-      if(!row){ FM_refresh(); return; }
-      if(typeof row.minutes_total==="number"){ m.minutes=row.minutes_total; FM_cacheWrite(dk,FM.rows); }
-      if(row.reason==="duplicate-request"||row.ok===true){
-        if(row.done===true){
-          m.status="done"; FM_cacheWrite(dk,FM.rows);
-          var pb3=st.pendBlocks[key]||[];
-          if(pb3.length){ delete st.pendBlocks[key]; try{ save(); }catch(e){} }
-          toast("🎯 "+TR('k8021','مأموریت کامل شد'));
-          FM_award(m,reqId);
-        } else {
-          toast(TR('k8017','بلوک کامل ثبت شد')+" — "+fa(m.minutes||0)+"/"+fa(m.target_minutes||25)+" "+TR('k8032','دقیقه'));
-          FM_refresh();
-        }
-      } else if(row.reason==="already-done"){
-        m.status="done"; FM_cacheWrite(dk,FM.rows);
-        FM_award(m,reqId);
-      } else {
-        toast(TR('k2422','سرور در دسترس نیست؛ اینترنت را بررسی کنید و دوباره تلاش کنید')+".");
-        FM_refresh();
-      }
-    }).catch(function(){
-      var pb4=st.pendBlocks[key]||[];
-      var dup4=false; pb4.forEach(function(b){ if(b.reqId===reqId) dup4=true; });
-      if(!dup4){ pb4.push({reqId:reqId,at:Date.now()}); st.pendBlocks[key]=pb4; try{ save(); }catch(e){} }
-      toast(TR('k8038','امتیاز ثبت نشد؛ دوباره تلاش کنید')+"."); FM_refresh();
-    });
-  }catch(e){ FM_refresh(); }
-}
-function FM_submitPending(m){
-  var dk=FM.day||todayKey(), st=FM_state(), key=FM_key(dk,m.slot);
-  var pb=st.pendBlocks[key]||[];
-  if(!pb.length) return;
-  if(FM_offline()){ toast(TR('k8018','برای ثبت حضور به اینترنت نیاز است')+"."); return; }
-  var item=pb[0];
-  var isServer=(m.src==="server"&&m.mission_id&&String(m.mission_id).indexOf("local-")!==0);
-  if(!isServer){ delete st.pendBlocks[key]; try{ save(); }catch(e){} FM_refresh(); return; }
-  try{
-    sbRpc("mission_timer_add",{p_key:FM_keyForRpc(),p_mission_id:m.mission_id,p_minutes:25,p_request_id:item.reqId}).then(function(res){
-      var row=(res&&!res.error&&res.data&&res.data[0])||null;
-      if(!row){ toast(TR('k2422','سرور در دسترس نیست؛ اینترنت را بررسی کنید و دوباره تلاش کنید')+"."); return; }
-      var cur=st.pendBlocks[key]||[];
-      cur=cur.filter(function(b){ return b.reqId!==item.reqId; });
-      if(cur.length) st.pendBlocks[key]=cur; else delete st.pendBlocks[key];
-      if(typeof row.minutes_total==="number"){ m.minutes=row.minutes_total; FM_cacheWrite(dk,FM.rows); }
-      try{ save(); }catch(e){}
-      if(row.done===true){
-        m.status="done"; FM_cacheWrite(dk,FM.rows);
-        toast("🎯 "+TR('k8021','مأموریت کامل شد'));
-        FM_award(m,item.reqId);
-      } else {
-        toast(TR('k8017','بلوک کامل ثبت شد'));
-        if(cur.length) FM_submitPending(m); else FM_refresh();
-      }
-    }).catch(function(){ toast(TR('k2422','سرور در دسترس نیست؛ اینترنت را بررسی کنید و دوباره تلاش کنید')+"."); });
-  }catch(e){}
-}
-/* ---- Mission timer controls (one active timer at a time) ---- */
-function FM_timerKey(m){ return (FM.day||todayKey())+":"+m.slot; }
-function FM_timerStopInt(){ try{ if(FM_TIMER.int){ clearInterval(FM_TIMER.int); FM_TIMER.int=null; } }catch(e){} }
-function FM_timerTick(){
-  if(!FM_TIMER.run) return;
-  var left=Math.max(0,Math.round((FM_TIMER.endsAt-Date.now())/1000));
-  FM_TIMER.leftSec=left;
-  try{
-    var el=document.getElementById("fmClock");
-    if(el) el.textContent=fa(String(Math.floor(left/60)).padStart(2,"0"))+":"+fa(String(left%60).padStart(2,"0"));
-  }catch(e){}
-  if(left<=0){
-    FM_timerStopInt(); FM_TIMER.run=false;
-    var m=FM_TIMER.mission;
-    FM_TIMER.key=null; FM_TIMER.mission=null; FM_TIMER.leftSec=FM_BLOCK_S; FM_TIMER.endsAt=0;
-    if(!m){ FM_refresh(); return; }
-    var dk=FM.day||todayKey();
-    var idx=Math.floor(FM_minutesDone(m,dk)/25);
-    var reqId=FM_blockReqId(dk,m.slot,idx);
-    FM_submitBlock(m,reqId);
-  }
-}
-function FM_timerStart(m){
-  var dk=FM.day||todayKey(), key=FM_key(dk,m.slot);
-  if(FM_isSlotDone(m,dk)) return;
-  try{
-    if(typeof pomo!=="undefined"&&pomo&&pomo.run&&pomo.mode==="focus"){
-      toast(TR('k8062','تایمر پومودورو در حال اجراست؛ اول آن را متوقف کن')+"."); return;
-    }
-  }catch(e){}
-  if(FM_TIMER.run&&FM_TIMER.key&&FM_TIMER.key!==key){
-    toast(TR('k8047','یک تایمر مأموریت در حال اجراست؛ اول آن را متوقف کن')+"."); return;
-  }
-  if(FM_TIMER.run&&FM_TIMER.key===key) return;
-  FM_TIMER.key=key; FM_TIMER.mission=m;
-  FM_TIMER.leftSec=FM_BLOCK_S; FM_TIMER.endsAt=Date.now()+FM_BLOCK_S*1000; FM_TIMER.run=true;
-  FM_timerStopInt();
-  FM_TIMER.int=setInterval(FM_timerTick,1000);
-  FM_refresh();
-}
-function FM_timerPause(){
-  if(!FM_TIMER.run) return;
-  FM_timerStopInt(); FM_TIMER.run=false;
-  FM_TIMER.leftSec=Math.max(0,Math.round((FM_TIMER.endsAt-Date.now())/1000));
-  FM_TIMER.endsAt=0;
-  FM_refresh();
-}
-function FM_timerResume(m){
-  var dk=FM.day||todayKey(), key=FM_key(dk,m.slot);
-  if(FM_TIMER.run) return;
-  try{
-    if(typeof pomo!=="undefined"&&pomo&&pomo.run&&pomo.mode==="focus"){
-      toast(TR('k8062','تایمر پومودورو در حال اجراست؛ اول آن را متوقف کن')+"."); return;
-    }
-  }catch(e){}
-  if(FM_TIMER.key&&FM_TIMER.key!==key){
-    toast(TR('k8047','یک تایمر مأموریت در حال اجراست؛ اول آن را متوقف کن')+"."); return;
-  }
-  FM_TIMER.key=key; FM_TIMER.mission=m;
-  if(!FM_TIMER.leftSec||FM_TIMER.leftSec<=0) FM_TIMER.leftSec=FM_BLOCK_S;
-  FM_TIMER.endsAt=Date.now()+FM_TIMER.leftSec*1000; FM_TIMER.run=true;
-  FM_timerStopInt();
-  FM_TIMER.int=setInterval(FM_timerTick,1000);
-  FM_refresh();
-}
-function FM_timerStop(){
-  FM_timerStopInt(); FM_TIMER.run=false;
-  FM_TIMER.key=null; FM_TIMER.mission=null; FM_TIMER.leftSec=FM_BLOCK_S; FM_TIMER.endsAt=0;
-  FM_refresh();
-}
 /* ---- Local claims (tasks / habit substitutes and local-day missions) ---- */
 function FM_claimLocal(m,sub){
   var dk=FM.day||todayKey();
@@ -43106,9 +43197,9 @@ function FM_claimLocal(m,sub){
 /* ---- Rendering ---- */
 function FM_kindLabel(m){
   if(m.kind==="checkin") return TR('k8055','مأموریت مکانی');
-  if(m.kind==="timer") return TR('k8056','مأموریت تمرکز');
   if(m.kind==="tasks") return TR('k8057','مأموریت کارها');
   if(m.kind==="habit") return TR('k8058','مأموریت عادت');
+  if(m.kind==="timer") return TR('k8000','مأموریت‌های میدانی'); /* v10.4.52: legacy DONE timer row only — generic label, no focus wording. */
   return String(m.kind||"");
 }
 function FM_catLabel(cat){ var c=FM_catByKey(cat); return TR(c.tk,c.fa); }
@@ -43126,8 +43217,17 @@ function FM_subMission(m,dk){
 function FM_subHTML(m,dk){
   var subM=FM_subMission(m,dk);
   var h='<p class="small" style="margin:8px 0 0">🔁 <b>'+TR('k8023','مأموریت جایگزین')+'</b> — '+TR('k8024','به‌جای مأموریت مکانی، چون فهرست مکان‌ها در دسترس نیست')+'</p>';
-  if(subM.kind==="timer") h+=FM_timerHTML(subM,dk,true);
-  else h+=FM_taskHabitHTML(subM,dk,true);
+  /* v10.4.52 (issue 4a/4d) — the substitute must say WHY there is no
+     place mission, and guide the user to share their location from HERE
+     (missions are built from the shared group-map location, never from
+     a fresh GPS read at generation). A failed lookup is shown, too. */
+  if(FM._noAnchor&&FM._noAnchor[m.category]){
+    h+='<p class="small" style="margin:6px 0 0">⚠️ '+TR('k8100','هنوز مکان خود را به اشتراک نگذاشته‌اید')+' — '+TR('k8079','برای مأموریت مکانی، اول مکان خود را در نقشه گروه‌ها به اشتراک بگذارید')+'.</p>';
+    h+='<div style="margin-top:8px"><button class="btn" onclick="FM_shareAnchorSlot('+m.slot+')">📍 '+TR('k2711','اشتراک مکان من')+'</button></div>';
+  } else if(FM._placeErr&&FM._placeErr[m.category]){
+    h+='<p class="small" style="margin:6px 0 0">⚠️ '+TR('k8099','جست‌وجوی مکان ناموفق بود')+': '+esc(FM._placeErr[m.category])+'</p>';
+  }
+  h+=FM_taskHabitHTML(subM,dk,true);
   return h;
 }
 function FM_taskHabitHTML(m,dk,isSub){
@@ -43150,42 +43250,19 @@ function FM_taskHabitHTML(m,dk,isSub){
   }
   return h;
 }
-function FM_timerHTML(m,dk,isSub){
-  var key=FM_key(dk,m.slot), st=FM_state();
-  var mins=FM_minutesDone(m,dk), target=m.target_minutes||25;
-  var blocksNeed=Math.max(1,Math.ceil(target/25)), blocksDone=Math.floor(mins/25);
-  var isRun=FM_TIMER.run&&FM_TIMER.key===key;
-  var isPaused=!FM_TIMER.run&&FM_TIMER.key===key&&FM_TIMER.leftSec>0&&FM_TIMER.leftSec<FM_BLOCK_S;
-  var left=isRun?Math.max(0,Math.round((FM_TIMER.endsAt-Date.now())/1000)):((FM_TIMER.key===key)?FM_TIMER.leftSec:FM_BLOCK_S);
-  var mm=String(Math.floor(left/60)).padStart(2,"0"), ss=String(left%60).padStart(2,"0");
-  var h='<p style="margin:8px 0 0">⏱ '+TR('k8011','تایمر مطالعه')+' — '+TR('k8049','بلوک‌های ثبت‌شده')+': <b>'+fa(blocksDone)+'/'+fa(blocksNeed)+'</b> ('+fa(mins)+'/'+fa(target)+' '+TR('k8032','دقیقه')+')</p>';
-  h+=FM_progBar(mins/target*100);
-  h+='<div style="text-align:center;font-size:44px;font-weight:700;line-height:1.2;margin:4px 0"'+((isRun||isPaused)?' id="fmClock"':"")+'>'+fa(mm)+':'+fa(ss)+'</div>';
-  h+='<p class="small" style="margin:0 0 8px">'+TR('k8016','هر ۲۵ دقیقه یک بلوک کامل است؛ دقایق نیمه‌کاره ثبت نمی‌شوند')+'</p>';
-  h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
-  if(isRun){
-    h+='<button class="btn" onclick="FM_timerPauseSlot()">'+TR('k8013','توقف')+'</button>';
-    h+='<button class="btn ghost" onclick="FM_timerStopSlot()">'+TR('k8015','پایان')+'</button>';
-  } else if(isPaused){
-    h+='<button class="btn" onclick="FM_timerResumeSlot('+m.slot+')">'+TR('k8014','ادامه')+'</button>';
-    h+='<button class="btn ghost" onclick="FM_timerStopSlot()">'+TR('k8015','پایان')+'</button>';
-  } else {
-    h+='<button class="btn" onclick="FM_timerStartSlot('+m.slot+')">'+TR('k8012','شروع')+'</button>';
-  }
-  h+='</div>';
-  var pb=st.pendBlocks[key]||[];
-  if(pb.length){
-    h+='<p class="small" style="margin:8px 0 4px">⚠️ '+fa(pb.length)+' '+TR('k8028','بلوک ثبت‌نشده')+'</p>';
-    h+='<button class="btn ghost" onclick="FM_submitPendingSlot('+m.slot+')">'+TR('k8029','ثبت بلوک')+'</button>';
-  }
-  return h;
-}
 function FM_checkinHTML(m,dk){
   var cat=m.category, pst=FM.places[cat];
   var h='<p style="margin:8px 0 0">📍 '+TR('k8039','رفتن به این مکان')+': <b>'+esc(FM_catLabel(cat))+'</b></p>';
   if(!pst||pst.state==="idle"){
     h+='<div style="margin-top:8px"><button class="btn" onclick="FM_findPlaces('+m.slot+')">'+TR('k8009','یافتن مکان‌های نزدیک')+'</button></div>';
-    h+='<p class="small">'+TR('k8010','فهرست مکان‌ها در دسترس نیست؛ برای ثبت حضور به مکان نیاز است')+'</p>';
+    /* v10.4.52 (issue 4a) — when the anchor is missing, say WHY here and
+       offer the share action in this view (do not leave a bare button). */
+    if(FM._noAnchor&&FM._noAnchor[cat]){
+      h+='<p class="small">⚠️ '+TR('k8100','هنوز مکان خود را به اشتراک نگذاشته‌اید')+' — '+TR('k8079','برای مأموریت مکانی، اول مکان خود را در نقشه گروه‌ها به اشتراک بگذارید')+'.</p>';
+      h+='<div style="margin-top:8px"><button class="btn" onclick="FM_shareAnchorSlot('+m.slot+')">📍 '+TR('k2711','اشتراک مکان من')+'</button></div>';
+    } else {
+      h+='<p class="small">'+TR('k8010','فهرست مکان‌ها در دسترس نیست؛ برای ثبت حضور به مکان نیاز است')+'</p>';
+    }
     return h;
   }
   if(pst.state==="loading"){
@@ -43224,18 +43301,31 @@ function FM_checkinHTML(m,dk){
   var _stale=!!FM.fix&&!_fresh;
   var _poor=_fresh?FM_fixPoor():false;
   var selDist=(_fresh&&selPlace)?FM_distM(_fresh.lat,_fresh.lng,selPlace.lat,selPlace.lng):-1;
-  var near=selDist>=0&&selDist<=FM_CHECKIN_M&&!_poor;
+  /* v10.4.52 (issue 4b) — ACCURACY-AWARE gate: a user standing in the
+     place with an indoor fix (accuracy 100–200 m) must be able to check
+     in. Rule: distance − accuracy ≤ 100 m (the nearest possible true
+     position is inside the gate); the allowance is capped at
+     FM_ACC_ALLOW_MAX_M (200 m). The server applies the same rule
+     (mission_checkin p_accuracy, delta §452.3). */
+  var _accAllow=(typeof FM.fixAcc==="number")?Math.min(Math.max(FM.fixAcc,0),FM_ACC_ALLOW_MAX_M):0;
+  var near=selDist>=0&&(selDist-_accAllow)<=FM_CHECKIN_M;
   var _distTxt="—";
   if(selDist>=0) _distTxt=(_poor?"~":"")+fa(selDist)+" "+TR('k2737','متر');
   h+='<p class="small">📍 <b>'+esc(selPlace.name)+'</b> — '+TR('k8007','فاصله شما')+': '+_distTxt+'</p>';
+  /* Live accuracy, always visible when known — so the user sees why a
+     check-in is or is not possible yet. */
+  if(typeof FM.fixAcc==="number"&&!_poor) h+='<p class="small">'+TR('k8097','دقت مکان')+': ~'+fa(Math.round(FM.fixAcc))+' '+TR('k2737','متر')+'</p>';
   if(_stale) h+='<p class="small">⚠️ '+TR('k8081','فاصله قدیمی است؛ برای فاصله تازه، «تازه‌سازی فاصله» را بزنید')+'</p>';
-  else if(!FM.fix) h+='<p class="small">'+TR('k8026','در حال دریافت مکان…')+'</p>';
+  else if(!FM.fix) h+=FM_watchStaleHTML();
   else if(_poor&&typeof FM.fixAcc==="number") h+='<p class="small">⚠️ '+TR('k3054','دقت مکان پایین است (حدود ')+fa(Math.round(FM.fixAcc))+TR('k3055',' متر)؛ برای دقت بیشتر به فضای باز بروید')+'</p>';
   else if(_poor) h+='<p class="small">⚠️ '+TR('k8083','دقت مکان پایین است؛ فاصله تقریبی است')+'</p>';
   /* v10.4.47 (B4): a disabled button must say why — otherwise the tap
      silently does nothing (the repro's UX trap). */
   if(!near&&selDist>FM_CHECKIN_M) h+='<p class="small">'+fa(selDist)+' '+TR('k2737','متر')+' '+TR('k8019','فاصله دارید؛ به مکان نزدیک‌تر شوید')+'</p>';
   h+='<div style="display:flex;gap:8px;flex-wrap:wrap">';
+  /* v10.4.52 (issue 3a) — the check-in card finally has a Start button:
+     it opens the map with the route to this place. */
+  h+='<button class="btn" onclick="FM_startMissionSlot('+m.slot+')">▶ '+TR('k8012','شروع')+'</button>';
   h+='<button class="btn" '+(near?"":"disabled")+' onclick="FM_checkinSlot('+m.slot+')">📍 '+TR('k8006','من اینجام')+'</button>';
   h+='<button class="btn ghost" onclick="FM_refreshDist('+m.slot+')">'+TR('k8008','تازه‌سازی فاصله')+'</button>';
   h+='<button class="btn ghost" onclick="FM_openPlaceInMap('+m.slot+')">'+TR('k8036','باز کردن در نقشه')+'</button>';
@@ -43258,18 +43348,18 @@ function FM_cardHTML(m,dk){
     h+=FM_checkinHTML(m,dk);
   } else if(m.kind==="checkin"&&st.subDone[key]){
     h+=FM_subHTML(m,dk);
-  } else if(m.kind==="timer"){
-    h+=FM_timerHTML(m,dk,false);
   } else if(m.kind==="tasks"||m.kind==="habit"){
     h+=FM_taskHabitHTML(m,dk,false);
   }
+  /* v10.4.52 — no timer branch any more: a legacy DONE timer row (kept
+     as history by the migration) renders header + done pill only. */
   if(done&&st.pending[key]) h+='<div style="margin-top:8px"><button class="btn" onclick="FM_retryAwardSlot('+m.slot+')">'+TR('k8025','دریافت امتیاز')+'</button></div>';
   h+='</div>';
   return h;
 }
 function renderFieldMissions(v){
   var dk=todayKey();
-  var h=vhead(TR('k8000','مأموریت‌های میدانی'),TR('k8001','هر روز سه مأموریت؛ یکی بیرون از خانه و بقیه با تمرکز و کارهای خودت.'));
+  var h=vhead(TR('k8000','مأموریت‌های میدانی'),TR('k8001','هر روز سه مأموریت؛ مأموریت‌های میدانی در مکان‌های واقعی، و کارها و عادت‌های خودت.'));
   if(!FM.rows||FM.day!==dk){
     h+='<div class="card"><p class="small">'+TR('k8033','در حال بارگذاری مأموریت‌ها…')+'</p></div>';
     v.innerHTML=h;
@@ -43282,7 +43372,7 @@ function renderFieldMissions(v){
   if(FM.src==="local") h+='<p class="small" style="margin:6px 0 0">'+TR('k8034','مأموریت‌ها با نسخه محلی نشان داده می‌شوند')+'</p>';
   h+='</div>';
   FM.rows.forEach(function(m){ h+=FM_cardHTML(m,dk); });
-  h+='<div class="card"><p class="small" style="margin:0">📍 '+TR('k8068','ثبت حضور فقط در فاصله ۱۰۰ متری مکان قبول می‌شود')+' — '+TR('k8016','هر ۲۵ دقیقه یک بلوک کامل است؛ دقایق نیمه‌کاره ثبت نمی‌شوند')+'</p></div>';
+  h+='<div class="card"><p class="small" style="margin:0">📍 '+TR('k8068','ثبت حضور در فاصله ۱۰۰ متری مکان قبول می‌شود؛ دقت مکان گوشی تا ۲۰۰ متر هم حساب می‌شود')+'</p></div>';
   v.innerHTML=h;
   if(FM.src==="cache"&&!FM.loading&&!FM_offline()) FM_loadDay(dk,null);
   /* v10.4.45 correction: auto-fetch places only from the user's
@@ -43299,7 +43389,15 @@ function renderFieldMissions(v){
     });
     if(!need) return;
     FM_ensureAnchor(function(anc){
-      if(!anc) return;
+      if(!anc){
+        /* v10.4.52 (issue 4a) — no anchor: mark it so the card can say
+           WHY there is no place mission, instead of staying silent. */
+        try{
+          if(!FM._noAnchor) FM._noAnchor={};
+          FM.rows.forEach(function(m){ if(m.kind==="checkin"&&!FM_isSlotDone(m,dk)) FM._noAnchor[m.category]=true; });
+        }catch(e){}
+        FM_refresh(); return;
+      }
       if(!FM.rows||FM.day!==dk) return;
       FM.rows.forEach(function(m){
         if(m.kind==="checkin"&&!FM_isSlotDone(m,dk)){
@@ -43314,6 +43412,17 @@ function renderFieldMissions(v){
   })();
   /* v10.4.47 (B4): track position live while this view is open. */
   try{ FM_startWatch(); }catch(e){}
+  /* v10.4.52 (issue 4c) — if the view opens with no fresh fix, take one
+     fresh best-fix read a few seconds later (at most once a minute)
+     instead of leaving the button disabled with a "—" distance. */
+  try{
+    if(!FM_fixFresh()&&(!FM._autoFixAt||Date.now()-FM._autoFixAt>60000)){
+      FM._autoFixAt=Date.now();
+      setTimeout(function(){
+        try{ if(curView==="fieldmissions"&&!FM_fixFresh()) FM_ensureFix(true,function(){ FM_refresh(); }); }catch(e){}
+      },6000);
+    }
+  }catch(e){}
 }
 /* ---- v10.4.47 (B4) — live position tracking while the missions view is open ----
    Arrival can never be detected by a manual button: FM.fix only changed
@@ -43331,10 +43440,11 @@ function FM_startWatch(){
   try{
     if(typeof window!=="undefined"&&window.GhostOpsBridge&&window.GhostOpsBridge.isLocationGranted&&!window.GhostOpsBridge.isLocationGranted()) return false;
   }catch(e){ return false; }
-  FM.watchNear=null; FM.watchLast=0;
+  FM.watchNear=null; FM.watchLast=0; FM.watchStartedAt=Date.now(); FM.watchFixCount=0; FM.watchErr=null;
   try{
     FM.watchId=navigator.geolocation.watchPosition(function(pos){
       try{
+        FM.watchFixCount=(FM.watchFixCount||0)+1;
         var acc=(pos.coords&&typeof pos.coords.accuracy==="number")?pos.coords.accuracy:null;
         var good=(acc==null||acc<=FM_FIX_POOR_M);
         if(!good&&FM_fixFresh()) return;
@@ -43347,7 +43457,9 @@ function FM_startWatch(){
         if(flip||now-FM.watchLast>=FM_WATCH_MIN_MS){ FM.watchLast=now; FM_refresh(); }
       }catch(e){}
     },function(err){
+      try{ FM.watchErr=err?err.code:null; }catch(e){}
       if(err&&err.code===1){ FM_stopWatch(); }
+      try{ FM_refresh(); }catch(e){}
     },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
   }catch(e){ FM.watchId=null; return false; }
   return FM.watchId!=null;
@@ -43365,19 +43477,6 @@ function FM_rowBySlot(slot){
   for(var i=0;i<FM.rows.length;i++) if(FM.rows[i].slot===slot) return FM.rows[i];
   return null;
 }
-function FM_timerMissionForSlot(slot){
-  var dk=FM.day||todayKey();
-  var m=FM_rowBySlot(slot); if(!m) return null;
-  if(m.kind==="timer") return m;
-  if(m.kind==="checkin"){
-    var pst=FM.places[m.category];
-    if(pst&&pst.state==="none"){
-      var subM=FM_subMission(m,dk);
-      if(subM.kind==="timer") return subM;
-    }
-  }
-  return null;
-}
 function FM_findPlaces(slot){
   var m=FM_rowBySlot(slot); if(!m) return;
   toast(TR('k8026','در حال دریافت مکان…'));
@@ -43386,12 +43485,14 @@ function FM_findPlaces(slot){
      read. No anchor -> no place list -> the substitute card. */
   FM_ensureAnchor(function(anc){
     if(!anc){
+      try{ if(!FM._noAnchor) FM._noAnchor={}; FM._noAnchor[m.category]=true; }catch(e){}
       var pst=FM.places[m.category];
       if(!pst){ pst={state:"none",list:[],via:""}; FM.places[m.category]=pst; }
       else { pst.state="none"; pst.list=[]; pst.via=""; }
       toast(TR('k8079','برای مأموریت مکانی، اول مکان خود را در نقشه گروه‌ها به اشتراک بگذارید')+".");
       FM_refresh(); return;
     }
+    try{ if(!FM._noAnchor) FM._noAnchor={}; FM._noAnchor[m.category]=false; }catch(e){}
     FM_fetchPlaces(m.category,anc,null);
     try{ if(FM.places[m.category]) FM.places[m.category].anchor=true; }catch(e){}
     FM_refresh();
@@ -43442,12 +43543,19 @@ function FM_claimSlot(slot,isSub){
   }
   var m=FM_rowBySlot(slot); if(m) FM_claimLocal(m,false);
 }
-function FM_timerStartSlot(slot){ var m=FM_timerMissionForSlot(slot); if(m) FM_timerStart(m); }
-function FM_timerResumeSlot(slot){ var m=FM_timerMissionForSlot(slot); if(m) FM_timerResume(m); }
-function FM_timerPauseSlot(){ FM_timerPause(); }
-function FM_timerStopSlot(){ FM_timerStop(); }
-function FM_submitPendingSlot(slot){ var m=FM_rowBySlot(slot); if(m) FM_submitPending(m); }
 function FM_retryAwardSlot(slot){ var m=FM_rowBySlot(slot); if(m) FM_retryAward(m); }
+function FM_startMissionSlot(slot){
+  /* v10.4.52 (issue 3a) — Start on a location mission opens the map
+     with the route to the place (same path as "Open in map"). */
+  FM_openPlaceInMap(slot);
+}
+function FM_shareAnchorSlot(slot){
+  /* v10.4.52 (issue 4a) — share the user's location from INSIDE the
+     missions view, then re-check the anchor once the share lands. */
+  try{ if(typeof OG!=="undefined"&&typeof OG.shareMyLocation==="function") OG.shareMyLocation(); }catch(e){}
+  try{ FM._anchorTriedAt=0; }catch(e){}
+  setTimeout(function(){ try{ FM_findPlaces(slot); }catch(e){} },8000);
+}
 
 /* ================= v10.4.50 — Balad map + themes + mission marker =========
    Parsa 2026-11-23 10:50/10:51/10:58, verbatim: «ایراد در مأموریت های
@@ -43541,12 +43649,12 @@ function FM_missionPlace(){
   }catch(e){ return null; }
 }
 function groupMapAddMissionMarker(entry){
-  if(!entry||!entry.map||!BALAD_maplibre()) return null;
+  if(!entry||!entry.map||!(entry._ml||BALAD_maplibre())) return null;
   try{ if(entry.missionMarker){ MAPLIBRE_removeMarker(entry.missionMarker); entry.missionMarker=null; } }catch(e){}
   var mp=null; try{ mp=FM_missionPlace(); }catch(e){ mp=null; }
   if(!mp) return null;
   /* v10.4.48 — mission marker carries the PLACE-TYPE glyph (library /
-     park / gym / mosque) inside the mission ring, so the mission place
+     park / gym / cafe / bookstore) inside the mission ring, so the mission place
      icon varies by type AND by theme (MAPICON matrix). */
   var el=MAPICON_markerEl(mp.cat||"mission",{mission:true});
   var label=esc(mp.name)+' — '+TR('k8075','مأموریت امروز');
@@ -43574,7 +43682,7 @@ function groupMapAddMissionMarker(entry){
    city labels, POI labels) built from the live style JSON, used only if
    the remote style fails to load. (2) MAPICON_* — the place-type x theme
    icon matrix, unchanged in spirit: every place on the map (library /
-   park / gym / mosque / mission place / member / viewer) gets a
+   park / gym / cafe / bookstore / mission place / member / viewer) gets a
    game-specific SVG icon; the badge is re-skinned per theme by CSS
    (body[data-maptheme]), so a theme switch restyles all markers with no
    rebuild. Icons are inline SVG (crisp at any zoom). (3) groupMapPaintHud
@@ -43588,6 +43696,11 @@ function groupMapAddMissionMarker(entry){
 var BALAD_STYLE_URL="https://tiles.raah.ir/dynamic/new_style_preview.json";
 var BALAD_MAXZOOM=16;
 var BALAD_ATTRIBUTION='© <a href="https://balad.ir" target="_blank" rel="noopener">بلد</a>';
+/* v10.4.53 — Neshan REMOVED entirely (Parsa 2026-11-25: Balad only).
+   The vendored Neshan SDK, key/style storage, Settings card and every
+   provider branch are gone; the map is always Balad. Paid caveat kept
+   for the record: Neshan free credit was 200,000 Toman/month for
+   3 months, min top-up 1,000,000 Toman (error 481 when credit ends). */
 /* v10.4.50 — fallback style: a verbatim subset of the live Balad style
    (same tile sources, same glyphs/sprite), used only when the remote
    style JSON fails to load. It is Balad tiles either way — never OSM. */
@@ -43601,7 +43714,7 @@ var BALAD_THEMES={
  rdr:{bg:"#f1e3c2",water:"#c9b896"},
  coc:{bg:"#ffffff",water:"#7dd3fc"}
 };
-function BALAD_maplibre(){ return (typeof maplibregl!=="undefined")?maplibregl:null; }
+function BALAD_maplibre(){ try{ if(window.__BALAD_maplibregl) return window.__BALAD_maplibregl; }catch(e){} return (typeof maplibregl!=="undefined")?maplibregl:null; }
 function MAPTHEME_baladStyle(entry){
   try{
     if(!BALAD_maplibre()||!entry||!entry.map) return false;
@@ -43630,7 +43743,9 @@ function MAPTHEME_baladStyle(entry){
    above it (pointer-events none, so taps reach the pin), popup = the tap
    popup. Everything is removed together by MAPLIBRE_removeMarker. */
 function MAPLIBRE_addMarker(entry,lat,lng,el,opts){
-  var ml=BALAD_maplibre();
+  /* v10.4.53 — markers must be built by the SAME MapLibre build as the
+     map (Balad's vendored build). */
+  var ml=(entry&&entry._ml)||BALAD_maplibre();
   var m=new ml.Marker({element:el,anchor:"center"}).setLngLat([lng,lat]).addTo(entry.map);
   var w={m:m,label:null,popup:null,_stale:!!(opts&&opts.stale)};
   if(opts&&opts.labelHtml){
@@ -43657,12 +43772,13 @@ var MAPICON_GLYPHS={
  library:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>',
  park:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l4 6h-3l4 6H7l4-6H8z"/><path d="M12 15v6"/></svg>',
  gym:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>',
- mosque:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.5 1.8 4 3.6 4 5.5a4 4 0 0 1-8 0C8 6.6 9.5 4.8 12 3z"/><path d="M4 21h16M6 21v-8h12v8M12 12.5V10M3 13V6M21 13V6"/></svg>',
+ cafe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h12v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 5c0 1.2 1 1.3 1 2.5M12 5c0 1.2 1 1.3 1 2.5"/></svg>',
+ bookstore:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M6 20V7l3-2v15M11 20V4l3 2v14M16 20v-9l3-2v11"/></svg>',
  member:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
  me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5"/><path d="M12 2l.7 1.6 1.6.7-1.6.7L12 6.6l-.7-1.6-1.6-.7 1.6-.7z" fill="currentColor" stroke="none"/></svg>',
  mission:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.6 6.2L21 9.3l-4.8 4.4L17.5 20 12 16.7 6.5 20l1.3-6.3L3 9.3l6.4-1.1z"/></svg>'
 };
-function MAPICON_kind(cat){ if(cat==="library"||cat==="park"||cat==="gym"||cat==="mosque") return cat; return "mission"; }
+function MAPICON_kind(cat){ if(cat==="library"||cat==="park"||cat==="gym"||cat==="cafe"||cat==="bookstore") return cat; return "mission"; }
 function MAPICON_html(kind,opts){
  opts=opts||{};
  var k=MAPICON_kind(kind);
@@ -43720,7 +43836,7 @@ function groupMapApplyTheme(){
 function groupMapApplyThemeTiles(){ return groupMapApplyTheme(); }
 /* ---- nearby places of today's mission category, game-iconed ---- */
 function groupMapAddPlaceMarkers(entry){
- if(!entry||!entry.map||!BALAD_maplibre()) return null;
+ if(!entry||!entry.map||!(entry._ml||BALAD_maplibre())) return null;
  try{ (entry.placeMarkers||[]).forEach(function(m){ try{ MAPLIBRE_removeMarker(m); }catch(e){} }); }catch(e){}
  entry.placeMarkers=[];
  var mp=null; try{ mp=FM_missionPlace(); }catch(e){ mp=null; }
